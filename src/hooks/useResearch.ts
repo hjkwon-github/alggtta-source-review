@@ -1,7 +1,8 @@
 import type { Editor, EditorEvents } from '@tiptap/core'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import type { Subject } from './useSubject'
 import type { Comparison } from '../data'
-import { resolveContext, type ContextMatch } from '../plugin/context'
+import { chartIntent, resolveContext, type ContextMatch } from '../plugin/context'
 import { TOPIC_LABELS, type Question, type Topic } from '../questions'
 
 export type Chart = ContextMatch['chart']
@@ -22,7 +23,7 @@ function available(q: Question) {
 
 // No document or derived search terms are sent to the server. Even changing
 // the active question only reads the snapshot already in memory.
-export function useResearch(editor: Editor | null, data: Comparison | undefined, text: string, pos: number | undefined) {
+export function useResearch(editor: Editor | null, data: Comparison | undefined, text: string, pos: number | undefined, subject: Subject) {
   const scrollRef = useRef<HTMLDivElement>(null)
   const sourcesRef = useRef<HTMLDivElement>(null)
   const [panel, setPanel] = useState<'context' | 'answers' | 'weekly'>('context')
@@ -30,25 +31,39 @@ export function useResearch(editor: Editor | null, data: Comparison | undefined,
     scope: string, chart: Chart, service?: string, week?: number
   }>()
   const [picked, setPicked] = useState<Topic>()
-  const { automatic, options } = useMemo(() => {
+  const { sample, title, hint } = subject
+  const entity = subject.category?.key.startsWith('products-') ? '제품' : '서비스'
+  const labels = { ...chartLabels, mentions: entity + ' 비교' }
+  const { automatic, options, basis } = useMemo(() => {
     const questions = data?.questions ?? []
-    const { match: automatic, related: topics } = resolveContext(text, questions)
+    const resolved = resolveContext(text, questions)
+    let automatic = resolved.match
+    let basis = '문단'
+    if (!sample && !automatic) {
+      const headline = resolveContext(title, questions).match
+      const fallback = headline ?? resolveContext(hint, questions).match
+      if (fallback) {
+        automatic = { ...fallback, chart: chartIntent(text.toLowerCase()) ?? fallback.chart }
+        basis = headline ? '제목' : '주제'
+      }
+    }
+    const topics = sample || resolved.related.length ? resolved.related : questions.map(q => q.topic)
     const options = questions.filter(q => topics.includes(q.topic)).map(q => {
       const measured = q.services.filter(s => s.links !== null)
       return { topic: q.topic, title: q.question, services: q.services.length, measured: measured.length,
         links: measured.reduce((sum, s) => sum + (s.links ?? 0), 0) }
     })
-    return { automatic, options }
-  }, [text, data])
+    return { automatic, options, basis }
+  }, [text, data, sample, title, hint])
   const manualTopic = !automatic && picked && options.some(q => q.topic === picked) ? picked : undefined
   const match: ContextMatch | null = manualTopic
-    ? { topic: manualTopic, terms: [], chart: 'links' }
+    ? { topic: manualTopic, terms: [], chart: chartIntent(text.toLowerCase()) ?? 'links' }
     : automatic
   const maxLinks = Math.max(1, ...options.map(q => q.links))
   const summary = options.map(q => ({ ...q, percent: 100 * q.links / maxLinks }))
   const question = data?.questions?.find(q => q.topic === match?.topic)
   const choices = question ? available(question) : undefined
-  const scope = [pos, match?.topic, match?.chart].join('/')
+  const scope = [data?.category, pos, match?.topic, match?.chart].join('/')
   const follow = useCallback(() => {
     setPanel('context')
     setPicked(undefined)
@@ -73,7 +88,9 @@ export function useResearch(editor: Editor | null, data: Comparison | undefined,
     editor.on('update', onEdit)
     return () => { editor.off('update', onEdit) }
   }, [editor])
-  useEffect(() => setPicked(undefined), [pos, text])
+  useEffect(() => {
+    if (sample || automatic) setPicked(undefined)
+  }, [pos, text, sample, automatic])
   // Leaving a paragraph also clears temporary service and week filters.
   useEffect(() => setManual(undefined), [scope])
   const recommended = match?.chart
@@ -103,7 +120,7 @@ export function useResearch(editor: Editor | null, data: Comparison | undefined,
   }
   return {
     sources, sourcesRef, scrollRef, comparable, sharedProducts, showSources,
-    summary, manualTopic, pickTopic: setPicked, paragraphLength: text.trim().length,
+    summary, basis, entity, labels, manualTopic, pickTopic: setPicked, paragraphLength: text.trim().length,
     viewService(name: string) {
       setManual({ scope, chart: 'links', service: name })
       setPanel('context')

@@ -26,7 +26,7 @@ export function DeviceDialog({ review }: { review: Review }) {
         <p className="device-result" role="status"><b>AI가 고른 문장</b><br />{result.quote}</p>
         <p><strong>원문에서 확인하세요</strong><br />{result.check}</p>
         {result.source && <p><b>GenRank · {result.week}</b><br />
-          {result.product && <>{result.service} 답변의 첫 제품은 {result.product}입니다. </>}
+          {result.product && <>{result.service} 답변의 첫 항목은 {result.product}입니다. </>}
           {result.source.models.join(' · ')}에서 인용한 {result.source.domain}의 대표 원문이 이 문장을 뒷받침하는지 확인하세요.
         </p>}
       </>}

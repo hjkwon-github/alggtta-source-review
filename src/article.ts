@@ -11,6 +11,7 @@ export const article = `
 <p></p>`
 
 export interface HostProps {
+  blank: boolean
   onReady: (editor: Editor) => void
   onOpen: (editor: Editor) => void
   readOnly: boolean

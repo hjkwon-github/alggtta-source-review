@@ -14,7 +14,7 @@ const intents: [ContextMatch['chart'], RegExp][] = [
   ['history', /추이|추세|순위|주차별|주간\s*변화|\b(?:trends?|history|over time|rankings?|rank changes?)\b/g],
   ['matrix', /출처|원문|교차\s*인용|(?:모델|서비스|ai)\s*(?:별|간|비교)|\b(?:sources?|matrix|by model|compare models)\b/g],
   ['links', /(?:인용|링크)(?:\s*(?:수|건수|개수))?|\b(?:citations?|links?)(?: counts?)?\b/g],
-  ['mentions', /제품\s*비교|브랜드|언급|\b(?:brands?|mentions?|compare products|product comparison)\b/g],
+  ['mentions', /(?:제품|앱)\s*비교|브랜드|언급|\b(?:brands?|mentions?|compare products|product comparison)\b/g],
 ]
 
 export function chartIntent(text: string): ContextMatch['chart'] | undefined {

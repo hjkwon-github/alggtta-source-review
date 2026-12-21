@@ -24,7 +24,7 @@ test.beforeEach(async ({ context, page, baseURL }) => {
 })
 
 async function start(page: Page) {
-  await page.goto('./')
+  await page.goto('./?sample=coffee')
   await expect(editor(page)).toBeVisible()
   await page.getByRole('button', {name:'주간 출처 변화',exact:true}).click()
   await expect(page.getByTestId('review-panel')).toBeVisible()
@@ -152,7 +152,7 @@ for (const failure of [
     await page.route('**/comparison.json', route => route.fulfill({
       status: failure.status, json: failure.json,
     }))
-    await page.goto('./')
+    await page.goto('./?sample=coffee')
     await expect(page.getByTestId('review-panel').getByRole('alert')).toBeVisible()
     await expect(rows(page)).toHaveCount(0)
     await expect(page.locator('[data-testid=preview]:enabled:visible')).toHaveCount(0)

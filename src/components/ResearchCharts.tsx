@@ -1,5 +1,5 @@
 import type { Review } from '../hooks/useReview'
-import { chartLabels, type Chart } from '../hooks/useResearch'
+import type { Chart } from '../hooks/useResearch'
 import type { Question } from '../questions'
 
 type Research = Review['research']
@@ -60,9 +60,9 @@ function CitationMatrix({ question, research }: { question: Question, research: 
   </figure>
 }
 
-function Mentions({ question }: { question: Question }) {
+function Mentions({ question, entity }: { question: Question, entity: string }) {
   return <figure className="mentions-chart">
-    <figcaption>제품별 언급 비율 <small>최근 4주 · 언급 / 전체 답변</small></figcaption>
+    <figcaption>{entity}별 언급 비율 <small>최근 4주 · 언급 / 전체 답변</small></figcaption>
     {question.mentions.map(({ name, count, trials }, index) =>
       <div className="mention" key={index}>
         <div className="flex items-center justify-between gap-2">
@@ -70,7 +70,7 @@ function Mentions({ question }: { question: Question }) {
         </div>
         <div className="track"><div className="fill" style={{ width: count / trials * 100 + '%' }} /></div>
       </div>)}
-    <div className="chart-note">한 답변에서 여러 제품을 함께 언급할 수 있습니다.</div>
+    <div className="chart-note">한 답변에서 여러 {entity}의 이름이 언급될 수 있습니다.</div>
   </figure>
 }
 
@@ -90,7 +90,7 @@ function History({ history, research }: { history: NonNullable<Question['history
   const ticks = high - low <= 4 ? Array.from({ length: high - low + 1 }, (_, i) => low + i)
     : [low, Math.round((high + low) / 2), high]
   return <figure className="history-chart">
-    <figcaption>{rank ? '주간 제품 순위' : '제품을 언급한 AI 서비스 수'}
+    <figcaption>{rank ? '주간 제품 순위' : research.entity === '제품' ? '제품을 언급한 AI 서비스 수' : '서비스를 언급한 AI 수'}
       <small>{rank ? '1위가 가장 위' : '단위 · 곳'}</small></figcaption>
     <svg viewBox="0 0 350 130" role="img" aria-label={series.map(s =>
       s.name + ' ' + s.values.map((v, i) => weeks[i] + ' ' + (v === null ? '자료 없음' : v + unit)).join(', ')).join('. ')}>
@@ -122,7 +122,7 @@ function History({ history, research }: { history: NonNullable<Question['history
 }
 
 export function ResearchCharts({ question, research }: { question: Question, research: Research }) {
-  const { choices, chart, chooseChart, recommended } = research
+  const { choices, chart, chooseChart, recommended, labels: chartLabels } = research
   if (!choices) return null
   return <section className="research-charts" data-chart={chart} aria-label="문단에 맞는 차트">
     <div role="group" aria-label="차트 선택" className="chart-options">
@@ -134,7 +134,7 @@ export function ResearchCharts({ question, research }: { question: Question, res
       <p className="chart-note">{chartLabels[recommended]}에 필요한 측정 자료가 부족합니다.</p>}
     {chart === 'links' && <LinkBars question={question} research={research} />}
     {chart === 'matrix' && <CitationMatrix question={question} research={research} />}
-    {chart === 'mentions' && <Mentions question={question} />}
+    {chart === 'mentions' && <Mentions question={question} entity={research.entity} />}
     {chart === 'history' && question.history && <History history={question.history} research={research} />}
     {question.warnings.map(w => <p key={w} className="chart-note">{w}</p>)}
   </section>

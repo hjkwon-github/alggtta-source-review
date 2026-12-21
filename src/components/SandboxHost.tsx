@@ -16,12 +16,12 @@ import { article, type HostProps } from '../article'
 import { createSandboxSlash } from '../plugin/sandbox'
 import { reviewHighlight } from '../plugin/highlight'
 
-export default function SandboxHost({ onReady, onOpen, readOnly }: HostProps) {
+export default function SandboxHost({ blank, onReady, onOpen, readOnly }: HostProps) {
   const editor = useEditor({
     extensions: [Document, Text, Paragraph, Heading, Bold, Italic, Underline, Strike,
       Blockquote, BulletList, ListItem, UndoRedo, Link.configure({ openOnClick: false, autolink: false }),
       createSandboxSlash(onOpen), reviewHighlight],
-    content: article, editable: !readOnly, immediatelyRender: false, shouldRerenderOnTransaction: false,
+    content: blank ? '<p></p>' : article, editable: !readOnly, immediatelyRender: false, shouldRerenderOnTransaction: false,
     onCreate: ({ editor }) => onReady(editor),
   })
   useEffect(() => { editor?.setEditable(!readOnly) }, [editor, readOnly])

@@ -26,7 +26,7 @@ const measurements = [
       { id: 'wireless', slug: 'electronics-audio-best-general', label: '무선 이어폰',
         terms: ['무선', '블루투스', '이어버드', 'wireless', 'bluetooth'] },
       { id: 'anc', slug: 'electronics-audio-best-general-3', label: '노이즈 캔슬링',
-        terms: ['노이즈 캔슬링', '노이즈캔슬링', '노캔', '소음 차단', '소음 제거', 'ANC', 'noise cancelling'] },
+        terms: ['노이즈 캔슬링', '노캔', '소음 차단', '소음 제거', 'ANC', 'noise cancelling'] },
     ],
   },
   {

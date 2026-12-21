@@ -1,0 +1,68 @@
+.draft { min-height: clamp(590px, 100dvh - 171px, 910px) }
+.draft .editor { position: relative }
+.draft .editor .ProseMirror { min-height: clamp(260px, 100dvh - 502px, 590px) }
+.draft-head textarea {
+  background: transparent; font: inherit; letter-spacing: -.045em; color: var(--ink);
+  font-size: clamp(26px, 2.6vw, 36px); font-weight: 735; line-height: 1.4;
+  display: block; width: 100%; resize: none; border: 0; outline: 0; padding: 0;
+  field-sizing: content; min-height: 1.4em; margin: 18px 0 22px; overflow-wrap: anywhere;
+}
+.draft-head textarea::placeholder { color: #939e9b; opacity: 1 }
+.start-writing { position: absolute; top: 0; left: 0; pointer-events: none; font-size: 17px; color: #76837f; line-height: 1.86 }
+.subject-tag {
+  display: inline-flex; align-items: center; max-width: 100%; cursor: pointer; color: var(--green); font-weight: 660;
+  font-size: 14px; border-radius: 8px; gap: 7px; background: var(--soft); padding: 5px 10px;
+}
+.subject-tag svg, .open-sample svg { width: 16px; height: 16px }
+.subject-head, .subject-bar { padding: 0 15px 0 var(--pad); min-height: 58px; border-bottom: 1px solid var(--line) }
+.subject-head b { font-size: 16px; letter-spacing: -.02em; font-weight: 720 }
+.subject-head b svg { color: var(--green); width: 20px; height: 20px; stroke-width: 2 }
+.subject-bar { min-height: 43px; background: #f8faf9 }
+.subject-bar b { font-size: 15px; color: var(--green) }
+.subject-bar span { font-size: 12px; color: var(--muted); flex: none }
+.subject-bar button { margin-left: auto; flex: none }
+.picker { padding: clamp(16px, 3vh, 30px) var(--pad) 16px }
+.picker h2 { margin: 0 0 6px; font-size: 24px; letter-spacing: -.045em; line-height: 1.3 }
+.picker p, .custom-subject p { font-size: 15px; color: #5e6c67; letter-spacing: -.01em; line-height: 1.55 }
+.search-subject {
+  margin-top: 20px; border-radius: 10px; border: 1px solid #cdd9d4; padding: 6px 7px 6px 13px; color: var(--muted);
+}
+.search-subject:focus-within { box-shadow: 0 0 0 3px var(--soft); border-color: var(--green) }
+.search-subject input { flex: 1; min-width: 0; font-size: 16px; border: 0; padding: 0; outline: none; color: var(--ink) }
+.search-subject button { padding: 0 }
+.topic-count { margin: 23px 0 10px; font-size: 14px; font-weight: 650; color: #465651 }
+.topic-count b { color: var(--green); margin-left: 3px }
+.subject-grid { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 9px }
+#root .subject-grid .ue-btn {
+  color: #32423d; display: flex; flex-direction: column; gap: 9px; padding: 5px 1px;
+  height: clamp(72px, 9.3vh, 93px); background: white; border: 1px solid var(--line); font-size: 14px;
+  border-radius: 11px; transition: background .15s, border-color .15s;
+}
+#root .subject-grid .ue-btn:hover, .subject-tag:hover { background: #eaf7f2; border-color: #86b8a9 }
+.subject-grid svg { width: 25px; height: 25px; color: var(--green); stroke-width: 1.65 }
+.open-sample { border-top: 1px solid var(--line); padding: 16px var(--pad); font-size: 14px; font-weight: 610 }
+.unmeasured .ue-btn, .picker .detect { margin-top: 12px }
+.custom-subject { padding-inline: 26px }
+@media(max-height: 825px) {
+  .picker { padding-block: 14px }
+  .picker h2 { font-size: 22px }
+  .topic-count, .search-subject { margin-top: 14px }
+  .open-sample { padding-block: 11px }
+  #root .subject-grid .ue-btn { height: 66px; gap: 5px }
+}
+@media(max-width: 900px) {
+  .draft { min-height: 0 }
+  .draft .editor .ProseMirror { min-height: 180px }
+  .draft-head textarea { margin: 12px 0 18px }
+  .start-writing { font-size: 16px; line-height: 1.78 }
+  .workspace .panel:has(.picker) { min-height: 0; height: auto; max-height: none }
+  .panel .picker { overflow: visible }
+}
+@media(max-width: 420px) {
+  #root .subject-grid .ue-btn { font-size: 13px; height: 74px }
+  .subject-grid { gap: 6px }
+  .draft .editor .ProseMirror { min-height: 142px }
+}
+.draft .editor .ProseMirror p.is-empty[data-placeholder]::before { color: #76837f }
+.custom-subject { position: relative }
+.custom-subject > .ue-btn-square { position: absolute; right: 13px; top: 10px }

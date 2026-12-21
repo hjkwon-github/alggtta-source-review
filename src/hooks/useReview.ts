@@ -6,6 +6,7 @@ import { applySources, getTarget, isTargetCurrent, type ReviewTarget } from '../
 import { highlightKey } from '../plugin/highlight'
 import { useDeviceAI } from './useDeviceAI'
 import { useResearch } from './useResearch'
+import { useSubject } from './useSubject'
 import { useComparison } from './useComparison'
 
 export type Candidate = Pick<Source, 'domain' | 'title' | 'url' | 'week'>
@@ -25,7 +26,7 @@ function showSection(id: string) {
   })
 }
 
-export function useReview() {
+export function useReview(sample: boolean) {
   const [editor, setEditor] = useState<Editor | null>(null)
   const [open, setOpen] = useState(true)
   const [readOnly, setReadOnly] = useState(false)
@@ -36,13 +37,12 @@ export function useReview() {
   const [message, setMessage] = useState('')
   const [filter, setFilter] = useState<Filter>('all')
   const [notice, setNotice] = useState('')
-  const { data, error, retry } = useComparison(open)
 
   const onReady = useCallback((instance: Editor) => {
     setEditor(instance)
     setTarget(getTarget(instance))
-    instance.view.dom.setAttribute('aria-label', '샘플 문서 본문')
-  }, [])
+    instance.view.dom.setAttribute('aria-label', sample ? '샘플 문서 본문' : '문서 본문')
+  }, [sample])
 
   const state = useEditorState({
     editor,
@@ -57,12 +57,15 @@ export function useReview() {
         editable: current?.isEditable,
         cursor: cursor?.pos,
         paragraph: cursor?.text ?? heading,
+        first: selection ? selection.$from.doc.firstChild?.textContent ?? '' : '',
         size: current && !current.isDestroyed ? current.getText().trim().length : 0,
       }
     },
   })
   const device = useDeviceAI()
-  const research = useResearch(editor, data, state?.paragraph ?? '', state?.cursor)
+  const subject = useSubject(sample, state?.paragraph ?? '', state?.first ?? '')
+  const { data, error, retry } = useComparison(open, subject.category)
+  const research = useResearch(editor, data, state?.paragraph ?? '', state?.cursor, subject)
   const { follow } = research
   const onOpen = useCallback((instance: Editor) => {
     setTarget(target => target ?? getTarget(instance))
@@ -102,16 +105,19 @@ export function useReview() {
     return () => clearTimeout(timer)
   }, [notice])
 
-  function clearSelection() {
+  const clearSelection = useCallback(() => {
     follow()
     setSelected([])
     setVisited([])
     setPreview(false)
     setFilter('all')
     setMessage('')
-  }
+  }, [follow])
+
+  useEffect(clearSelection, [clearSelection, subject.category])
 
   function close() {
+    subject.cancel()
     clearSelection()
     setOpen(false)
     setTarget(null)
@@ -133,7 +139,7 @@ export function useReview() {
 
   const chosen = selected.filter(s => visited.includes(sourceId(s)))
   const approved = chosen.map(({ domain: label, week, url }) => ({ label, week, url }))
-  const canApply = !locked && !stale && !different && !!target && !!approved.length
+  const canApply = !!data && !subject.picking && !locked && !stale && !different && !!target && !!approved.length
 
   function apply() {
     if (!editor || !preview || !canApply || !target) return
@@ -153,9 +159,14 @@ export function useReview() {
 
   return {
     editor, onReady, onOpen: onSlash, open, close, readOnly, locked, stale, target, retarget,
-    size: state?.size ?? 0, different, research, device,
+    size: state?.size ?? 0, different, research, device, subject,
     askDevice() {
-      if (research.question) device.review(research.question, state?.paragraph ?? '')
+      if (research.question && research.paragraphLength) device.review(research.question, state?.paragraph ?? '')
+    },
+    showSubjects() {
+      subject.change()
+      setOpen(true)
+      showSection('review')
     },
     showResearch() {
       if (editor) onOpen(editor)

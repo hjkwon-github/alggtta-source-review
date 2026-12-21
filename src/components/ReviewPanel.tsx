@@ -7,6 +7,7 @@ import type { Source } from '../data'
 import { SLUGS, type Reference } from '../questions'
 import { AnswerComparison } from './AnswerComparison'
 import { ResearchCharts } from './ResearchCharts'
+import { CustomSubject, SubjectBar, SubjectPicker } from './SubjectPicker'
 import { Dialog } from './Dialog'
 
 function labelFor(kind: Filter, sample: boolean) {
@@ -60,7 +61,7 @@ function RelatedQuestions({ review }: { review: Review }) {
         <a className="origin" href={data.sourceUrl} target="_blank" rel="noreferrer">출처 GenRank.com <ArrowTopRightOnSquareIcon /></a>
       </div>
       <h3 aria-live="polite">관련 질문 {research.summary.length}개</h3>
-      <p>질문을 선택하거나 문단에 구체적인 제품이나 종류를 입력하세요.</p>
+      <p>질문을 선택하거나 문단에 비교할 대상을 입력하세요.</p>
     </div>
     <figure aria-label="질문별 인용 링크 수">
       <figcaption>AI 답변에 포함된 인용 링크 수</figcaption>
@@ -94,7 +95,7 @@ function ContextResults({ review }: { review: Review }) {
     <h3>연결된 질문이 없습니다</h3>
     {review.research.paragraphLength > 0 && <span className="typed-count">현재 문단 {review.research.paragraphLength}자 분석</span>}
     <p>{!data.questions?.length ? '이 측정 주의 질문별 자료가 없습니다.' :
-      '현재 데모는 커피머신만 다룹니다. ‘커피머신 추천’이나 ‘드립 커피 추이’를 입력해 보세요.'}</p>
+      '이 예시는 커피머신을 다룹니다. ‘커피머신 추천’이나 ‘드립 커피 추이’를 입력해 보세요.'}</p>
     {data.warnings.map(warning => <p key={warning}>{warning}</p>)}
   </div>
   const url = 'https://www.genrank.com/ko-kr/q/' + SLUGS[question.topic]
@@ -107,7 +108,7 @@ function ContextResults({ review }: { review: Review }) {
       <h3>{question.question}</h3>
       {review.research.manualTopic
         ? <button className="ue-btn ue-btn-sm ue-btn-ghost" onClick={() => review.research.pickTopic(undefined)}>관련 질문 다시 보기</button>
-        : <div className="matched flex items-center gap-2 flex-wrap">문단에서 찾은 표현
+        : <div className="matched flex items-center gap-2 flex-wrap">{review.research.basis}에서 찾은 표현
           {match.terms.slice(0, 3).map(term => <span key={term} className="ue-badge ue-badge-sm">{term}</span>)}
         </div>}
     </div>
@@ -128,7 +129,7 @@ function ContextResults({ review }: { review: Review }) {
       </ul>
       <div className="warnings">
         <p>서비스 이름은 해당 사이트를 인용한 AI입니다. 인용한 페이지는 대표 원문과 다를 수 있습니다.</p>
-        <p>인용과 제품 언급은 AI 답변에서 관측한 수치입니다. 품질이나 사실 여부는 원문으로 확인하세요.</p>
+        <p>인용과 언급 횟수는 AI 답변에서 관측한 수치입니다. 품질이나 사실 여부는 원문으로 확인하세요.</p>
       </div>
     </div>
   </div>
@@ -147,7 +148,7 @@ function Results({ review }: { review: Review }) {
         <span className="dates flex items-center gap-2"><CalendarDaysIcon />{day(data.previousWeek)} <ArrowRightIcon /> {day(data.currentWeek)}</span>
         <a className="origin" target="_blank" rel="noopener noreferrer" href={data.sourceUrl}>출처 GenRank.com <ArrowTopRightOnSquareIcon /></a>
       </div>
-      <div className="scope">{data.category} · {sample ? '공개 순위 예시' : 'API 인용 답변 수'} · {day(data.fetchedAt.slice(0, 10))} 조회</div>
+      <div className="scope">{data.category} · {sample ? '공개 순위 예시' : 'API 인용 답변 수'} · {day(data.fetchedAt.slice(0, 10))} 확인</div>
       <div className="distribution" role="img" aria-label="검수 가능한 사이트의 변화별 구성">
         {options.slice(1).map(kind => {
           const size = data.sources.filter(source => source.kind === kind).length
@@ -198,10 +199,22 @@ function Preview({ review }: { review: Review }) {
 }
 
 export function ReviewPanel({ review }: { review: Review }) {
+  const { subject } = review
+  return <aside id="review" tabIndex={-1} data-testid="review-panel" className="ue-card panel" aria-label="출처 검수">
+    {subject.picking
+      ? <SubjectPicker subject={subject} close={review.close} pending={!!review.selected.length} />
+      : <>
+        {!subject.sample && <SubjectBar subject={subject} />}
+        {subject.category ? <MeasuredReview review={review} /> : <CustomSubject subject={subject} close={review.close} />}
+      </>}
+  </aside>
+}
+
+function MeasuredReview({ review }: { review: Review }) {
   const { target, stale, locked, selected, different, error, data } = review
   const { panel, setPanel, sources, showSources, service, focusService } = review.research
   const outdated = data?.mode === 'api' && Date.now() - Date.parse(data.fetchedAt) > 48 * 3_600_000
-  return <aside id="review" tabIndex={-1} data-testid="review-panel" className="ue-card panel" aria-label="출처 검수">
+  return <>
     <div className="panel-heading flex items-center justify-between">
       <div className="panel-switch flex" role="group" aria-label="출처 보기">
         <button aria-pressed={panel === 'context'} onClick={() => setPanel('context')}><ChartBarIcon />문단 분석</button>
@@ -221,6 +234,7 @@ export function ReviewPanel({ review }: { review: Review }) {
       </div>}
       {review.message && <p role="alert">{review.message}</p>}
       {locked ? <div className="target-line">읽기 전용 상태에서는 문서에 반영할 수 없습니다.</div>
+        : !review.size ? <div className="target-line">본문을 작성하면 문단에 출처를 반영할 수 있습니다.</div>
         : <div className="target-line flex items-center gap-2">
           <b>반영 문단</b>
           {stale || different || !target ? <span role="alert">{stale || different ? '문단이 변경됐습니다.' : '본문을 선택하세요.'}</span>
@@ -246,5 +260,5 @@ export function ReviewPanel({ review }: { review: Review }) {
           </button>}
     </div>
     {review.preview && <Preview review={review} />}
-  </aside>
+  </>
 }

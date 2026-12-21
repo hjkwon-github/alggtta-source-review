@@ -36,7 +36,7 @@ async function expectContext(page: Page, question: Question, kind: string) {
 }
 
 async function start(page: Page) {
-  await page.goto('./')
+  await page.goto('./?sample=coffee')
   await expectContext(page, automatic, 'links')
 }
 
@@ -294,7 +294,7 @@ test('API trends identify service counts, separate a measured zero from a missin
   const snapshot = { ...sample, mode: 'api', questions: [question],
     sources: [{ ...sample.sources[0], previous: 5, current: 4, kind: 'decreased' }] }
   await page.route('**/comparison.json', route => route.fulfill({ json: snapshot }))
-  await page.goto('./')
+  await page.goto('./?sample=coffee')
   await paragraphs(page).nth(3).click()
   await expectContext(page, espresso, 'history')
   await expect(chart(page)).toContainText('제품을 언급한 AI 서비스 수')
