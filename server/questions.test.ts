@@ -49,6 +49,37 @@ test('question links preserve answer totals and match a single safe page to a do
   assert.equal(readQuestion(source, 'drip', week), null)
 })
 
+test('successful answers expose at most three distinct products in rank order and no raw answer data', () => {
+  const data = payload()
+  const item = (name: string, rank: number, role = 'answer') => ({
+    id: 'private-id', slug: 'private-slug', role, rank, name,
+  })
+  const entities = [
+    item('제외', 1, 'context'), item('잘못된 순위', 1.5), item('  ', 1),
+    item('D', 5), item(' B ', 3), item('A', 1), item('A', 2), item('C', 4),
+  ]
+  const responses = [{ ...data.responses[0], entities }, { ...data.responses[1], citations: [], entities: [] }]
+  const result = readQuestion({ ...data, responses }, 'drip', week)!
+  assert.deepEqual(result.question.services, [
+    { name: 'Alpha', links: 4, products: ['A', 'B', 'C'] },
+    { name: 'Beta', links: 0, products: [] },
+  ])
+  assert.doesNotMatch(JSON.stringify(result), /private answer|private-id|private-slug/)
+})
+
+test('failed, missing and malformed product data remain unknown', () => {
+  const data = payload()
+  const valid = [{ name: 'A', rank: 1, role: 'answer' }]
+  for (const change of [
+    { status: 'failed', entities: valid }, { status: 'empty', entities: [] }, {},
+    { entities: null }, { entities: 'A' }, { entities: [{ ...valid[0], rank: '1' }] },
+  ]) {
+    const responses = [data.responses[0], { ...data.responses[1], ...change }]
+    const result = readQuestion({ ...data, responses }, 'drip', week)!
+    assert.ok(!Object.hasOwn(result.question.services[1], 'products'))
+  }
+})
+
 test('eight sites cover late services and break ties by breadth, title and input order', () => {
   const item = (domain: string, title = '머신 가이드') => ({ domain, title, url: `https://${domain}/article` })
   const common = item('common.kr')

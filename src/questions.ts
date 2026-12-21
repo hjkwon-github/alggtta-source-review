@@ -11,7 +11,8 @@ export interface Question {
   topic: Topic
   question: string
   week: string
-  services: { name: string, links: number | null }[]
+  /** products is absent for unknown data and empty for an answer with no entities. */
+  services: { name: string, links: number | null, products?: string[] }[]
   sources: Reference[]
   mentions: { name: string, count: number, trials: number }[]
   history?: {

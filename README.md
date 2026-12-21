@@ -26,6 +26,16 @@
 | 제품 비교 | 주전자·종이 필터 | 최근 4주간 제품별 언급 횟수를 측정 횟수로 나눈 비율입니다. 한 답변이 여러 제품을 언급할 수 있습니다. |
 | 주간 추이 | 분쇄도·추출 시간 | 날짜를 눌러 값을 비교합니다. 공개 예시는 제품 순위, API는 제품을 언급한 서로 다른 AI 서비스 수입니다. 빈 구간은 비교할 자료가 부족한 주입니다. |
 
+## AI 답변과 기기 내 생성
+
+**AI 답변**을 누르면 선택한 문단에 연결된 질문의 서비스별 상위 제품과 인용 수를 비교합니다. [GenRank API](https://www.genrank.com/data/api)에서 받은 `responses[].entities` 중 `role`이 `answer`인 제품을 순위순으로 최대 세 개씩 표시합니다. 같은 이름은 한 번만 셉니다. 색칠된 칸은 해당 제품을 언급한 서비스입니다. 분모는 제품 목록이 있는 답변 수이며, 빈 목록을 포함하고 자료가 없는 답변은 제외합니다. 서비스 이름을 누르면 대표 원문 목록을 좁힙니다. 인용 수는 답변 전체의 값입니다. 개별 제품의 근거로 연결하려면 원문을 직접 확인하세요.
+
+**기기 AI로 검수 문장 찾기**는 현재 문단의 첫 600자 안에서 근거 확인이 필요한 문장을 고릅니다. [본문 대조](src/plugin/reviewQuestion.ts)를 거쳐 원래 문장, 주제별로 미리 작성한 질문, 해당 측정 주의 대표 출처를 보여 줍니다. 대표 사이트는 표시 가능한 사이트 중 인용한 서비스가 가장 많은 곳을 먼저 제안합니다. 문장을 찾지 못하면 결과를 표시하지 않습니다. 이 기능은 문서나 승인 상태를 바꾸지 않습니다.
+
+**alggtta-ed의 AI 명령**은 [공식 AI 플러그인과 호스트 콜백](src/components/AlggttaHost.tsx)을 사용합니다. 배포 도메인에 `ai` 권한이 있는 Enterprise 토큰이 필요합니다. 편집 상태에서 글을 선택하고 AI 메뉴에서 요약이나 문장 다듬기를 요청한 뒤 결과를 검토하세요. 대상은 최대 1,000자, 요청은 500자까지입니다. 선택이 없으면 현재 문단이나 명령에 따라 문서 전체가 대상이 됩니다. 결과는 텍스트 미리보기로 제공하며 이름이나 숫자가 달라질 수 있습니다. localhost의 기본 개발 라이선스와 Tiptap 체험판에서는 검수 패널의 기기 AI를 사용할 수 있습니다.
+
+생성에는 GenRank 키를 사용하지 않습니다. [WebLLM](https://github.com/mlc-ai/web-llm)과 [Qwen3 0.6B](https://huggingface.co/mlc-ai/Qwen3-0.6B-q4f16_1-MLC/tree/8c14ce481d4c692769976ad52afea453a102df19)를 별도의 [브라우저 작업자](src/plugin/localModel.worker.ts)에서 실행합니다. WebGPU와 `shader-f16`, 충분한 GPU 메모리가 필요합니다. 사용자가 확인하면 최초 실행 시 Hugging Face와 GitHub에서 모델과 실행 파일 약 350MB를 받아 IndexedDB에 저장합니다. 다운로드가 끝나면 추가 파일 요청을 차단한 뒤에만 작업자에 텍스트를 전달합니다. 모델 실행 중단은 작업자를 종료합니다. 브라우저의 사이트 데이터를 지우면 모델 캐시와 에디터에 저장된 사용자 요청 기록도 지워집니다. 기기가 지원하지 않아도 측정 자료와 출처 검수는 계속 사용할 수 있습니다.
+
 ## 실행 환경과 데이터 구분
 
 - 기본 로컬 실행과 시연 영상은 **@alggtta/editor 8.1.0**을 사용합니다. npm의 공개 플러그인 SDK와 React 호스트를 사용하며 에디터 원본 소스를 포함하지 않습니다.
@@ -64,6 +74,8 @@ npm run preview
 ```tsx
 import { useMemo } from 'react'
 import { AlggttaEditor } from '@alggtta/editor'
+import { createAIPlugin } from '@alggtta/editor/ai'
+import { DeviceDialog } from './src/components/DeviceDialog'
 import '@alggtta/editor/styles.css'
 import { createSourceReviewPlugin } from './src/plugin'
 import { reviewHighlight } from './src/plugin/highlight'
@@ -73,14 +85,15 @@ import { ReviewPanel } from './src/components/ReviewPanel'
 export function ReviewEditor({ token }: { token: string }) {
   const review = useReview()
   const extensionConfig = useMemo(() => ({
-    plugins: [createSourceReviewPlugin(review.onOpen)],
+    plugins: [createSourceReviewPlugin(review.onOpen), createAIPlugin({ includeSkeleton: false })],
     customExtensions: [reviewHighlight],
     link: { openOnClick: false, autolink: false },
   }), [review.onOpen])
   return <>
     <AlggttaEditor token={token} locale="ko" onCreate={review.onReady}
-      extensionConfig={extensionConfig} content="<p>전자동 커피머신의 인용 출처를 확인합니다.</p>" />
+      onAIRequestV2={review.device.onAIRequestV2} extensionConfig={extensionConfig} content="<p>전자동 커피머신의 인용 출처를 확인합니다.</p>" />
     {review.open && <ReviewPanel review={review} />}
+    <DeviceDialog review={review} />
   </>
 }
 ```
@@ -113,12 +126,14 @@ export function ReviewEditor({ token }: { token: string }) {
 | `GENRANK_API_KEY` | [GenRank 키](https://www.genrank.com/api-key). 비교 JSON을 만드는 서버 단계에서만 사용합니다. |
 | `VITE_ALGGTTA_TOKEN` | `hjkwon-github.github.io`에 허용된 Alggtta 브라우저용 토큰입니다. 빌드 후 방문자가 볼 수 있으므로 관리자 자격 증명을 사용하면 안 됩니다. |
 
+도메인 토큰이 있으면 빌드 전에 Alggtta의 `/verify`에서 배포 주소의 사용 가능 여부를 검사합니다. 검증이 실패하면 기존 사이트를 유지합니다.
+
 설정 후 [배포 워크플로](https://github.com/hjkwon-github/alggtta-source-review/actions/workflows/pages.yml)에서 **Run workflow**를 실행합니다. main에 푸시할 때도 배포합니다. 키가 있으면 매일 10시 23분 KST에 새 자료를 확인하도록 예약되어 있습니다. 새 비교 생성이 실패하면 기존 배포가 유지됩니다. API 자료를 조회한 후 48시간이 지나면 화면에 경고가 표시됩니다.
 
 개발 서버는 측정 목록을 2시간, 주별 인용 자료와 질문별 집계·이력을 24시간 동안 메모리에 캐시합니다. 동시에 들어온 같은 요청은 한 번만 처리하며, API 클라이언트당 분당 10회로 제한합니다. 공개 사이트 방문이나 문단 전환은 GenRank 요청을 추가하지 않습니다.
 
 ## 제작과 권리
 
-OpenAI Codex를 사용해 설계, TypeScript와 React 구현, 테스트, 문서화, 시연 녹화를 진행했습니다. 실행 중 생성형 AI가 원문을 판독하거나 출처를 승인하지 않습니다. 커피머신 삽화는 내장 이미지 생성 도구로 제작했습니다. [사용한 프롬프트](ARTWORK.md)
+OpenAI Codex를 사용해 설계, TypeScript와 React 구현, 테스트, 문서화, 시연 녹화를 진행했습니다. 실행 중 기기 내 AI는 사용자가 요청한 문장 선택과 글쓰기를 돕습니다. 외부 원문을 열거나 출처를 승인하는 일은 편집자가 합니다. 커피머신 삽화는 내장 이미지 생성 도구로 제작했습니다. [사용한 프롬프트](ARTWORK.md)
 
 Alggtta Editor 사용에는 [공급사의 라이선스 및 도메인 정책](https://alggtta.com/ko/docs/tokens)이 적용됩니다. 글꼴은 [Pretendard](https://github.com/orioncactus/pretendard)이며 [OFL](public/Pretendard-LICENSE.txt)이 적용됩니다. 인용한 원문과 데이터의 권리는 각 권리자에게 있습니다.

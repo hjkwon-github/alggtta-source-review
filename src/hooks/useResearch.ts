@@ -21,7 +21,7 @@ function available(q: Question) {
 // the active question only reads the snapshot already in memory.
 export function useResearch(data: Comparison | undefined, text: string, pos: number | undefined) {
   const sourcesRef = useRef<HTMLDivElement>(null)
-  const [panel, setPanel] = useState<'context' | 'weekly'>('context')
+  const [panel, setPanel] = useState<'context' | 'answers' | 'weekly'>('context')
   const [manual, setManual] = useState<{
     scope: string, chart: Chart, service?: string, week?: number
   }>()
@@ -38,16 +38,30 @@ export function useResearch(data: Comparison | undefined, text: string, pos: num
     : recommended && choices?.[recommended] ? recommended : 'links'
   const service = active?.service
   const sources = question?.sources.filter(s => !service || s.models.includes(service)) ?? []
+  const comparable = question?.services.filter(s => s.products !== undefined) ?? []
+  const groups = new Map<string, string[]>()
+  for (const s of comparable) {
+    for (const product of s.products ?? []) {
+      groups.set(product, [...(groups.get(product) ?? []), s.name])
+    }
+  }
+  const sharedProducts = [...groups].filter(([, names]) => names.length > 1)
+    .sort((a, b) => b[1].length - a[1].length).slice(0, 3)
+  function showSources() {
+    const section = sourcesRef.current
+    if (!section) return
+    section.scrollIntoView({ block: 'nearest' })
+    // When the list is taller than the panel, align its top within the panel.
+    const scroll = section.parentElement
+    if (scroll) scroll.scrollTop += section.getBoundingClientRect().top - scroll.getBoundingClientRect().top
+    section.focus({ preventScroll: true })
+  }
   return {
-    sources, sourcesRef,
-    showSources() {
-      const section = sourcesRef.current
-      if (!section) return
-      section.scrollIntoView({ block: 'nearest' })
-      // When the list is taller than the panel, align its top within the panel.
-      const scroll = section.parentElement
-      if (scroll) scroll.scrollTop += section.getBoundingClientRect().top - scroll.getBoundingClientRect().top
-      section.focus({ preventScroll: true })
+    sources, sourcesRef, comparable, sharedProducts, showSources,
+    viewService(name: string) {
+      setManual({ scope, chart: 'links', service: name })
+      setPanel('context')
+      requestAnimationFrame(showSources)
     },
     panel, setPanel, question, match, chart, choices, recommended, scope,
     service, week: active?.week,

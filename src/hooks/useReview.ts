@@ -4,6 +4,7 @@ import { useEditorState } from '@tiptap/react'
 import type { Source } from '../data'
 import { applySources, getTarget, isTargetCurrent, type ReviewTarget } from '../plugin/document'
 import { highlightKey } from '../plugin/highlight'
+import { useDeviceAI } from './useDeviceAI'
 import { useResearch } from './useResearch'
 import { useComparison } from './useComparison'
 
@@ -68,6 +69,7 @@ export function useReview() {
       }
     },
   })
+  const device = useDeviceAI()
   const research = useResearch(data, state?.paragraph ?? '', state?.cursor)
   const stale = !!state?.stale
   const different = state?.cursor !== target?.pos
@@ -138,7 +140,10 @@ export function useReview() {
 
   return {
     editor, onReady, onOpen, open, close, readOnly, locked, stale, target, retarget,
-    size: state?.size ?? 0, different, research,
+    size: state?.size ?? 0, different, research, device,
+    askDevice() {
+      if (research.question) device.review(research.question, state?.paragraph ?? '')
+    },
     showResearch() {
       research.setPanel('context')
       showSection('review')

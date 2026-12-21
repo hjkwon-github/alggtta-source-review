@@ -1,6 +1,7 @@
 import { lazy, Suspense, useState } from 'react'
 import { ArrowDownIcon, ChartBarIcon, ArrowPathIcon, ArrowTopRightOnSquareIcon, BookOpenIcon, CheckCircleIcon, ClipboardDocumentCheckIcon,
   CodeBracketIcon, DocumentTextIcon, EyeIcon, LockClosedIcon, PencilSquareIcon, PlayCircleIcon } from '@heroicons/react/24/outline'
+import { DeviceDialog } from './components/DeviceDialog'
 import { Dialog } from './components/Dialog'
 import { Toolbar } from './components/Toolbar'
 import { ReviewPanel } from './components/ReviewPanel'
@@ -16,6 +17,7 @@ function Help({ close }: { close: () => void }) {
       <li>본문에서 링크를 달 문단을 누르세요. 새 줄에서 <b>/출처검수</b>를 입력하고 Enter를 누르면 바로 위 문단이 선택됩니다.</li>
       <li><b>문단 분석</b>은 현재 문단의 표현을 이 브라우저에서 찾아 커피머신 관련 질문 세 개와 대조합니다. 새 줄에 ‘드립 커피머신 제품 비교’를 입력한 뒤 ‘추이’를 덧붙여 보세요.</li>
       <li>막대나 교차표의 AI 이름을 누르면 관련 사이트만 남습니다. 추이에서 날짜를 누르면 그 주의 수치가 나옵니다. 아래 원문은 질문에 표시된 측정 주 기준입니다.</li>
+      <li><b>AI 답변</b>은 GenRank가 측정한 서비스별 제품과 인용 수를 비교합니다. 기기 내 AI로 검수할 문장을 고르면 주제별 확인 질문이 나옵니다. 모델을 다운로드하기 전에 확인을 받습니다.</li>
       <li><b>주간 출처 변화</b>에서는 두 주의 출처를 비교합니다. ‘—’는 해당 주의 비교 목록 밖이라는 뜻입니다.</li>
       <li><b>원문</b>을 열고 내 글의 근거로 쓸 수 있는지 확인한 뒤 체크하세요. 편집자가 직접 내용을 판단해야 합니다.</li>
       <li>미리보기에서 링크와 측정 주를 확인하고 승인하세요. 실행 취소로 한 번에 되돌릴 수 있습니다.</li>
@@ -70,7 +72,7 @@ function Workspace({ reset }: { reset: () => void }) {
           </header>
           <div className="editor">
             <Suspense fallback={<p>편집기를 준비하고 있습니다…</p>}>
-              <Host onReady={onReady} onOpen={onOpen} readOnly={readOnly} />
+              <Host onAIRequestV2={review.device.onAIRequestV2} onReady={onReady} onOpen={onOpen} readOnly={readOnly} />
             </Suspense>
           </div>
         </div>
@@ -80,6 +82,7 @@ function Workspace({ reset }: { reset: () => void }) {
       </section>
       {review.open && <ReviewPanel review={review} />}
     </div>
+    <DeviceDialog review={review} />
     {review.notice && <div className="notice flex items-center gap-2" role="status"><CheckCircleIcon />{review.notice}</div>}
     {confirmReset && <Dialog title="샘플 문서를 복원할까요?" close={() => setConfirmReset(false)}>
       <p>편집한 내용과 추가한 출처, 실행 취소 기록이 사라집니다.</p>

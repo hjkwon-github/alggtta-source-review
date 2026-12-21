@@ -1,9 +1,10 @@
 import { ArrowDownIcon, ArrowRightIcon, ArrowTopRightOnSquareIcon, CalendarDaysIcon, CheckCircleIcon,
-  ChartBarIcon, ClipboardDocumentCheckIcon, InformationCircleIcon, XMarkIcon } from '@heroicons/react/24/outline'
+  ChartBarIcon, ClipboardDocumentCheckIcon, InformationCircleIcon, SparklesIcon, XMarkIcon } from '@heroicons/react/24/outline'
 import { sourceId, type Candidate, type Review, type Filter } from '../hooks/useReview'
 import { formatSource } from '../plugin/document'
 import type { Source } from '../data'
 import { SLUGS, type Reference } from '../questions'
+import { AnswerComparison } from './AnswerComparison'
 import { ResearchCharts } from './ResearchCharts'
 import { Dialog } from './Dialog'
 
@@ -61,7 +62,7 @@ function ContextResults({ review }: { review: Review }) {
     <button className="ue-btn ue-btn-sm" onClick={() => setPanel('weekly')}>주간 출처 변화 보기</button>
   </div>
   const url = 'https://www.genrank.com/ko-kr/q/' + SLUGS[question.topic]
-  return <div className="review-scroll" key={review.research.scope}>
+  return <div className="review-scroll" key={review.research.scope + review.research.panel}>
     <div className="context-head" aria-live="polite" data-testid="context-head">
       <div className="flex items-center justify-between gap-2 flex-wrap">
         <span className="scope">{question.week.replaceAll('-', '.')} · {data.mode === 'sample' ? '공개 자료 예시' : 'API 측정 자료'}</span>
@@ -72,7 +73,9 @@ function ContextResults({ review }: { review: Review }) {
         {match.terms.slice(0, 3).map(term => <span key={term} className="ue-badge ue-badge-sm">{term}</span>)}
       </div>
     </div>
-    <ResearchCharts question={question} research={review.research} />
+    {review.research.panel === 'answers'
+      ? <AnswerComparison question={question} review={review} />
+      : <ResearchCharts question={question} research={review.research} />}
     <div className="context-sources" tabIndex={-1} ref={sourcesRef}>
       <div className="source-heading flex items-center gap-2 justify-between" aria-live="polite">
         <b>검수할 원문 <span>{sources.length}</span></b>
@@ -164,6 +167,7 @@ export function ReviewPanel({ review }: { review: Review }) {
     <div className="panel-heading flex items-center justify-between">
       <div className="panel-switch flex" role="group" aria-label="출처 보기">
         <button aria-pressed={panel === 'context'} onClick={() => setPanel('context')}><ChartBarIcon />문단 분석</button>
+        <button aria-pressed={panel === 'answers'} onClick={() => { if (service) focusService(service); setPanel('answers') }}><SparklesIcon />AI 답변</button>
         <button aria-pressed={panel === 'weekly'} onClick={() => setPanel('weekly')}><ClipboardDocumentCheckIcon />주간 출처 변화</button>
       </div>
       <button className="ue-btn ue-btn-sm ue-btn-square ue-btn-ghost" aria-label="검수 닫기" onClick={review.close}><XMarkIcon /></button>
@@ -186,7 +190,7 @@ export function ReviewPanel({ review }: { review: Review }) {
           {(stale || !target || different) && <button className="ue-btn ue-btn-sm" data-testid="retarget"
             onClick={review.retarget}>문단 다시 선택</button>}
         </div>}
-      {panel === 'context' && !selected.length && (sources.length || service) ?
+      {panel !== 'weekly' && !selected.length && (sources.length || service) ?
         <button className="ue-btn ue-btn-block review-jump" onClick={() => {
           if (!sources.length && service) focusService(service)
           else showSources()

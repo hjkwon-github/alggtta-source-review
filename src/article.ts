@@ -14,4 +14,5 @@ export interface HostProps {
   onReady: (editor: Editor) => void
   onOpen: (editor: Editor) => void
   readOnly: boolean
+  onAIRequestV2: import('@alggtta/editor/ai').OnAIRequestV2
 }

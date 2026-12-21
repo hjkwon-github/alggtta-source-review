@@ -44,6 +44,9 @@ jobs:
           package-manager-cache: false
       - run: npm ci --ignore-scripts
       - run: npm test
+      - run: node server/check-license.mjs
+        env:
+          VITE_ALGGTTA_TOKEN: ${{ secrets.VITE_ALGGTTA_TOKEN }}
       - run: npm run build
         env:
           VITE_ALGGTTA_TOKEN: ${{ secrets.VITE_ALGGTTA_TOKEN }}

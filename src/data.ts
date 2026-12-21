@@ -82,6 +82,10 @@ function validQuestion(q: Question, week: string, mode: Comparison['mode']): boo
   const services = new Map<string, number | null>()
   for (const row of q.services) {
     if (!row || !label(row.name) || services.has(row.name) || !(row.links === null || count(row.links))) return false
+    const { products } = row
+    if (products !== undefined && (row.links === null || !Array.isArray(products) || products.length > 3 ||
+        !products.every(name => label(name) && name === name.trim()) ||
+        new Set(products).size !== products.length)) return false
     services.set(row.name, row.links)
   }
   const domains = new Set<string>()

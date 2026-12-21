@@ -61,3 +61,17 @@ test('validates question measurements, service references, HTTPS and aligned tim
   }
   assert.throws(() => validateComparison({ ...sample, questions: [q, q] }), /질문별/)
 })
+
+test('validates distinct ranked product labels and separates an empty list from an unavailable answer', () => {
+  const q = sample.questions![0]
+  const check = (products: unknown, links: number | null = 0) => validateComparison({
+    ...sample, questions: [{ ...q, services: [...q.services, { name: 'Extra', links, products }] }],
+  })
+  assert.doesNotThrow(() => check(['A', 'B', 'C']))
+  assert.doesNotThrow(() => check([]))
+  assert.doesNotThrow(() => check(undefined, null))
+  assert.throws(() => check([], null))
+  for (const value of [null, 'A', ['A', 'A'], [''], [' '], [{}], ['A', 'B', 'C', 'D']]) {
+    assert.throws(() => check(value), /질문별/)
+  }
+})

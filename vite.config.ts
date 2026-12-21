@@ -18,6 +18,10 @@ async function publishedComparison() {
 }
 
 export default defineConfig(({ mode }) => {
+  const token = loadEnv(mode, process.cwd(), 'VITE_ALGGTTA_TOKEN').VITE_ALGGTTA_TOKEN
+  if (token && !/^tok_[0-9a-f]{32}$/.test(token)) {
+    throw new Error('VITE_ALGGTTA_TOKEN에는 도메인용 브라우저 라이선스만 설정하세요.')
+  }
   const key = loadEnv(mode, process.cwd(), 'GENRANK_API_KEY').GENRANK_API_KEY
   return {
     base: './',

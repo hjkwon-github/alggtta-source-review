@@ -110,6 +110,19 @@ function representatives(sites: Map<string, Site>): Reference[] {
   return ordered.filter(site => selected.has(site))
 }
 
+function rankedProducts(entities: unknown): string[] | undefined {
+  if (!Array.isArray(entities)) return undefined
+  if (!entities.length) return []
+  const entries: { rank: number, name: string }[] = []
+  for (const row of entities) {
+    if (!record(row) || row.role !== 'answer' || !count(row.rank) || !text(row.name)) continue
+    entries.push({ rank: row.rank, name: row.name.trim() })
+  }
+  if (!entries.length) return undefined
+  const names = entries.sort((a, b) => a.rank - b.rank).map(row => row.name)
+  return [...new Set(names)].slice(0, 3)
+}
+
 /** Project explicit fields only. Raw answers never enter the snapshot or cache. */
 export function readQuestion(data: unknown, topic: Topic, week: string) {
   if (!matches(data, topic) || data.week_start !== week || !text(data.question.text) ||
@@ -122,24 +135,28 @@ export function readQuestion(data: unknown, topic: Topic, week: string) {
   if (new Set(models.values()).size !== models.size) return null
 
   const sites = new Map<string, Site>()
-  const links = new Map<string, number | null>()
+  const responses = new Map<string, Question['services'][number]>()
   let excluded = false
   for (const row of data.responses) {
-    if (!record(row) || row.week_start !== week || !text(row.model_id) || links.has(row.model_id)) return null
+    if (!record(row) || row.week_start !== week || !text(row.model_id) || responses.has(row.model_id)) return null
     const service = models.get(row.model_id)
     if (!service) return null
     if (row.status !== 'ok' || !Array.isArray(row.citations)) {
-      links.set(row.model_id, null)
+      responses.set(row.model_id, { name: service, links: null })
       continue
     }
     // Keep GenRank's reported citation count, even when a URL cannot be offered.
-    links.set(row.model_id, row.citations.length)
+    const products = rankedProducts(row.entities)
+    responses.set(row.model_id, {
+      name: service, links: row.citations.length,
+      ...(products !== undefined && { products }),
+    })
     for (const citation of row.citations) {
       if (!addCitation(sites, citation, service)) excluded = true
     }
   }
   if (!sites.size) return null
-  const services = [...models].map(([id, name]) => ({ name, links: links.get(id) ?? null }))
+  const services = [...models].map(([id, name]) => responses.get(id) ?? { name, links: null })
   const mentions = fourWeekMentions(data, week, models)
   const sources = representatives(sites)
   const warnings: string[] = []
