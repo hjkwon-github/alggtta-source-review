@@ -1,3 +1,4 @@
+import { questionSamples } from './questionSamples.ts'
 import { CATEGORY_URL, type Comparison } from './data.ts'
 
 // Source: GenRank.com, Korean coffee machines, 2026-12-20 edition.
@@ -10,6 +11,7 @@ const currentWeek = '2026-12-20'
 
 export const sample: Comparison = {
   mode: 'sample',
+  questions: questionSamples,
   category: '커피머신',
   sourceUrl: CATEGORY_URL,
   previousWeek: '2026-12-13',

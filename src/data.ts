@@ -1,3 +1,5 @@
+import { SLUGS, type Question } from './questions.ts'
+
 export const CATEGORY_KEY = 'products-home-coffee-machines'
 export const CATEGORY_URL = `https://www.genrank.com/ko-kr/c/${CATEGORY_KEY}`
 
@@ -20,6 +22,7 @@ export interface Comparison {
   currentWeek: string
   warnings: string[]
   sources: Source[]
+  questions?: Question[]
   mode: 'api' | 'sample'
   fetchedAt: string
 }
@@ -68,6 +71,41 @@ function validSource(value: unknown, mode: Comparison['mode'], previousWeek: str
   return kind === (increased ? 'increased' : 'decreased')
 }
 
+const label = (s: unknown): s is string => typeof s === 'string' && !!s.trim()
+const count = (n: unknown): n is number => typeof n === 'number' && Number.isSafeInteger(n) && n >= 0
+
+function validQuestion(q: Question, week: string, mode: Comparison['mode']): boolean {
+  if (!q || !label(q.topic) || !Object.hasOwn(SLUGS, q.topic) || q.week !== week || !label(q.question) ||
+      !Array.isArray(q.services) || !q.services.length || !Array.isArray(q.warnings) || !q.warnings.every(label) ||
+      !Array.isArray(q.sources) || !q.sources.length || !Array.isArray(q.mentions)) return false
+
+  const services = new Map<string, number | null>()
+  for (const row of q.services) {
+    if (!row || !label(row.name) || services.has(row.name) || !(row.links === null || count(row.links))) return false
+    services.set(row.name, row.links)
+  }
+  const domains = new Set<string>()
+  for (const source of q.sources) {
+    if (!source || !label(source.title) || !safeUrl(source.url, source.domain) ||
+        domains.has(source.domain.toLowerCase()) || !Array.isArray(source.models) || !source.models.length ||
+        source.models.some(name => !services.get(name)) || new Set(source.models).size !== source.models.length) return false
+    domains.add(source.domain.toLowerCase())
+  }
+  for (const row of q.mentions) {
+    if (!row || !label(row.name) || !count(row.count) || !count(row.trials) ||
+        row.trials === 0 || row.count > row.trials) return false
+  }
+  if (q.history === undefined) return true
+  if (!q.history) return false
+  const { weeks, series, metric } = q.history
+  return metric === (mode === 'sample' ? 'rank' : 'models') &&
+    Array.isArray(weeks) && weeks.length >= 2 && weeks.length <= 4 && weeks.at(-1) === week &&
+    weeks.every((date, i) => isWeek(date) && (!i || Date.parse(date) - Date.parse(weeks[i - 1]) === 604_800_000)) &&
+    Array.isArray(series) && series.length > 0 && series.every(row => row && label(row.name) &&
+      Array.isArray(row.values) && row.values.length === weeks.length &&
+      row.values.every(v => v === null || (count(v) && (metric === 'rank' ? v > 0 : v <= services.size))))
+}
+
 /** Validate the entire snapshot before React renders any source or enables selection. */
 export function validateComparison(input: unknown): Comparison {
   const value = input as Partial<Comparison> | null
@@ -89,5 +127,12 @@ export function validateComparison(input: unknown): Comparison {
     }
     domains.add(source.domain.toLowerCase())
   }
-  return { mode, category, sourceUrl, previousWeek, currentWeek, fetchedAt, warnings, sources }
+  const { questions } = value
+  if (questions !== undefined && (!Array.isArray(questions) ||
+      questions.some(q => !validQuestion(q, currentWeek, mode)) ||
+      new Set(questions.map(q => q.topic)).size !== questions.length)) {
+    throw Error('질문별 인용 자료와 측정 주를 확인할 수 없습니다.')
+  }
+  return { mode, category, sourceUrl, previousWeek, currentWeek, fetchedAt, warnings, sources,
+    ...(questions && { questions }) }
 }

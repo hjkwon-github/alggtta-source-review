@@ -26,6 +26,7 @@ test.beforeEach(async ({ context, page, baseURL }) => {
 async function start(page: Page) {
   await page.goto('./')
   await expect(editor(page)).toBeVisible()
+  await page.getByRole('button', {name:'주간 출처 변화',exact:true}).click()
   await expect(page.getByTestId('review-panel')).toBeVisible()
   await expect(rows(page).first()).toBeVisible()
   await expect(target(page)).toHaveCount(1)
@@ -178,7 +179,7 @@ test('API counts use the previous week for an exit and undo both links together'
   const drop = { ...sample.sources[0], current: 4, previous: 6, kind: 'decreased' }
   const exit = { ...sample.sources[1], current: null, previous: 3, kind: 'missing', week: sample.previousWeek }
   await page.route('**/comparison.json', route => route.fulfill({ json: {
-    ...sample, mode: 'api', fetchedAt: new Date().toISOString(), warnings: [], sources: [drop, exit],
+    ...sample, questions: undefined, mode: 'api', fetchedAt: new Date().toISOString(), warnings: [], sources: [drop, exit],
   } }))
   await start(page)
   await expect(rows(page).first()).toContainText('감소')

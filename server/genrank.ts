@@ -1,4 +1,6 @@
 import { CATEGORY_KEY, CATEGORY_URL, safeUrl, type Comparison, type Source } from '../src/data.ts'
+import { SLUGS, type Topic, type Question } from '../src/questions.ts'
+import { readHistory, readQuestion, withHistory } from './questions.ts'
 
 const API = 'https://www.genrank.com/api/v2'
 const HOUR = 3_600_000
@@ -35,7 +37,7 @@ function nationalIndex(value: unknown): value is Record<string, unknown> {
     value.meta.scope === 'national'
 }
 
-function completedWeeks(payload: unknown): [string, string] {
+function completedWeeks(payload: unknown) {
   if (!nationalIndex(payload) || !Array.isArray(payload.runs)) invalid()
   const weeks = new Set<string>()
   for (const run of payload.runs) {
@@ -49,7 +51,7 @@ function completedWeeks(payload: unknown): [string, string] {
   if (!previous || !current) {
     throw new GenRankError(422, '완료된 한국어 전국 측정 주가 두 개 미만이라 비교할 수 없습니다.')
   }
-  return [previous, current]
+  return { previous, current, completed: weeks }
 }
 
 interface Domain {
@@ -166,16 +168,22 @@ function compare(previous: Week, current: Week, fetchedAt: string): Comparison {
 export function createGenRankClient(apiKey: string, request = fetch, now = Date.now) {
   const cache = new Map<string, { expires: number, promise: Promise<unknown> }>()
   let retryAt = 0
+  const calls: number[] = []
 
   async function read(path: string): Promise<unknown> {
-    if (now() < retryAt) throw new GenRankError(429, 'GenRank 요청 한도에 도달했습니다. 나중에 다시 시도해 주세요.')
+    const time = now()
+    while (calls.length && calls[0] <= time - 60_000) calls.shift()
+    if (time < retryAt || calls.length >= 10) {
+      throw new GenRankError(429, 'GenRank 요청 한도에 도달했습니다. 나중에 다시 시도해 주세요.')
+    }
+    calls.push(time)
     try {
       const response = await request(API + path, {
         headers: { Authorization: `Bearer ${apiKey}` }, redirect: 'error',
-        signal: AbortSignal.timeout(10_000),
+        signal: AbortSignal.timeout(8_000),
       })
       if (response.status === 429) {
-        retryAt = now() + 1000 * (Number(response.headers.get('Retry-After')) || 60)
+        retryAt = Math.max(retryAt, now() + 1000 * (Number(response.headers.get('Retry-After')) || 60))
         throw new GenRankError(429, 'GenRank 요청 한도에 도달했습니다. 나중에 다시 시도해 주세요.')
       }
       if (response.status === 401 || response.status === 403) {
@@ -195,16 +203,16 @@ export function createGenRankClient(apiKey: string, request = fetch, now = Date.
     }
   }
 
-  function cached<T>(path: string, ttl: number, parse: (payload: unknown) => T): Promise<T> {
+  function cached<T>(path: string, ttl: number, parse: (payload: unknown) => T, key = path): Promise<T> {
     const time = now()
-    for (const [key, entry] of cache) if (entry.expires <= time) cache.delete(key)
-    const existing = cache.get(path)
+    for (const [id, entry] of cache) if (entry.expires <= time) cache.delete(id)
+    const existing = cache.get(key)
     if (existing) return existing.promise as Promise<T>
     const promise = read(path).then(parse).catch(error => {
-      cache.delete(path)
+      cache.delete(key)
       throw error
     })
-    cache.set(path, { expires: time + ttl, promise })
+    cache.set(key, { expires: time + ttl, promise })
     return promise
   }
 
@@ -213,14 +221,35 @@ export function createGenRankClient(apiKey: string, request = fetch, now = Date.
     return cached(path, 24 * HOUR, payload => readWeek(payload, start))
   }
 
+  async function question(topic: Topic, start: string, completed: Set<string>) {
+    const route = `/questions/${SLUGS[topic]}`
+    const history = `${route}/history?language=ko&weeks=5`
+    const [result, trend] = await Promise.allSettled([
+      cached(`${route}/results?language=ko&week=${start}`, 24 * HOUR, data => readQuestion(data, topic, start)),
+      // History has no week parameter. Never reuse it across completed editions.
+      cached(history, 24 * HOUR, data => readHistory(data, topic, start), `${start}:${history}`),
+    ])
+    if (result.status === 'rejected' || !result.value) return null
+    return withHistory(result.value, trend.status === 'fulfilled' ? trend.value : null, completed)
+  }
+
   return async (): Promise<Comparison> => {
     if (!apiKey.trim()) throw new GenRankError(503, '서버에 GenRank API 키가 설정되지 않았습니다.')
-    const { weeks: [older, newer], fetchedAt } = await cached(
+    const { previous: older, current: newer, completed, fetchedAt } = await cached(
       '/runs?language=ko&scope=national&weeks=26', 2 * HOUR,
-      payload => ({ weeks: completedWeeks(payload), fetchedAt: new Date(now()).toISOString() }),
+      payload => ({ ...completedWeeks(payload), fetchedAt: new Date(now()).toISOString() }),
     )
     const [previous, current] = await Promise.all([week(older), week(newer)])
-    return compare(previous, current, fetchedAt)
+    const comparison = compare(previous, current, fetchedAt)
+    const topics = Object.keys(SLUGS) as Topic[]
+    const results = await Promise.all(topics.map(topic => question(topic, newer, completed)))
+    const labels = { automatic: '전자동', drip: '드립', espresso: '에스프레소' }
+    const questions: Question[] = []
+    results.forEach((result, index) => {
+      if (result) questions.push(result)
+      else comparison.warnings.push(`${labels[topics[index]]} 질문의 답변과 원문을 확인할 수 없습니다.`)
+    })
+    return questions.length ? { ...comparison, questions } : comparison
   }
 }
 

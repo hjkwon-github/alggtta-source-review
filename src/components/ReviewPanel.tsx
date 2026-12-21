@@ -1,8 +1,10 @@
-import { ArrowRightIcon, ArrowTopRightOnSquareIcon, CalendarDaysIcon, CheckCircleIcon,
-  ClipboardDocumentCheckIcon, InformationCircleIcon, XMarkIcon } from '@heroicons/react/24/outline'
-import type { Review, Filter } from '../hooks/useReview'
+import { ArrowDownIcon, ArrowRightIcon, ArrowTopRightOnSquareIcon, CalendarDaysIcon, CheckCircleIcon,
+  ChartBarIcon, ClipboardDocumentCheckIcon, InformationCircleIcon, XMarkIcon } from '@heroicons/react/24/outline'
+import { sourceId, type Candidate, type Review, type Filter } from '../hooks/useReview'
 import { formatSource } from '../plugin/document'
 import type { Source } from '../data'
+import { SLUGS, type Reference } from '../questions'
+import { ResearchCharts } from './ResearchCharts'
 import { Dialog } from './Dialog'
 
 function labelFor(kind: Filter, sample: boolean) {
@@ -12,30 +14,80 @@ function labelFor(kind: Filter, sample: boolean) {
   }[kind]
 }
 
-function SourceRow({ source, review }: { source: Source, review: Review }) {
-  const { url, domain, title, kind, previous, current } = source
+type Article = Source | (Reference & Pick<Candidate, 'week'>)
+
+function SourceRow({ source, review }: { source: Article, review: Review }) {
+  const { url, domain, title } = source
+  const key = sourceId(source)
   const sample = review.data?.mode === 'sample'
-  const visited = review.visited.includes(domain)
-  const checked = review.selected.includes(domain)
+  const visited = review.visited.includes(key)
+  const checked = review.selected.some(s => sourceId(s) === key)
   const count = (n: number | null) => n === null ? '—' : n + (sample ? '위' : '건')
   return <li className="source-row flex items-center gap-3" data-selected={checked}>
     <input className="ue-checkbox ue-checkbox-sm ue-checkbox-primary" type="checkbox"
       aria-label={domain + ' 원문 확인 및 선택'} title={visited ? '원문을 확인했습니다' : '먼저 원문을 열어 주세요'}
-      checked={checked} disabled={!visited || review.locked} onChange={() => review.toggle(domain)} />
+      checked={checked} disabled={!visited || review.locked} onChange={() => review.toggle(source)} />
     <div className="min-w-0 grow">
       <div className="row-meta flex items-center gap-2">
-        <span className="ue-badge ue-badge-sm" data-kind={kind}>{labelFor(kind, sample)}</span>
-        <span className="flex items-center gap-1">{count(previous)}<ArrowRightIcon />{count(current)}</span>
+        {'models' in source ? <span className="citing">{source.models.join(' · ')}</span> : <>
+          <span className="ue-badge ue-badge-sm" data-kind={source.kind}>{labelFor(source.kind, sample)}</span>
+          <span className="flex items-center gap-1">{count(source.previous)}<ArrowRightIcon />{count(source.current)}</span>
+        </>}
       </div>
       <div className="row-title" title={title}>{title}</div>
       <div className="domain">{domain}</div>
     </div>
     <a target="_blank" rel="noopener noreferrer" href={url} aria-label={domain + ' 원문 열기'}
-      className="ue-btn ue-btn-sm article-link" onClick={() => review.visit(domain)}
-      onAuxClick={event => { if (event.button === 1) review.visit(domain) }}>
+      className="ue-btn ue-btn-sm article-link" onClick={() => review.visit(source)}
+      onAuxClick={event => { if (event.button === 1) review.visit(source) }}>
       {visited ? '다시 열기' : '원문'}<ArrowTopRightOnSquareIcon />
     </a>
   </li>
+}
+
+function ContextResults({ review }: { review: Review }) {
+  const { question, match, service, sources, sourcesRef, focusService, setPanel } = review.research
+  const { data } = review
+  if (!data) return null
+  if (!question || !match) return <div className="failure context-empty">
+    <ChartBarIcon />
+    <h3>연결된 질문이 없습니다</h3>
+    <p>{!data.questions?.length ? '이 측정 주의 질문별 자료가 없습니다.' :
+      '전자동 세척, 드립, 반자동 추출 중 한 가지 주제가 담긴 문단을 선택해 보세요.'}</p>
+    {data.warnings.map(warning => <p key={warning}>{warning}</p>)}
+    <button className="ue-btn ue-btn-sm" onClick={() => setPanel('weekly')}>주간 출처 변화 보기</button>
+  </div>
+  const url = 'https://www.genrank.com/ko-kr/q/' + SLUGS[question.topic]
+  return <div className="review-scroll" key={review.research.scope}>
+    <div className="context-head" aria-live="polite" data-testid="context-head">
+      <div className="flex items-center justify-between gap-2 flex-wrap">
+        <span className="scope">{question.week.replaceAll('-', '.')} · {data.mode === 'sample' ? '공개 자료 예시' : 'API 측정 자료'}</span>
+        <a className="origin" href={url} target="_blank" rel="noreferrer">출처 GenRank.com <ArrowTopRightOnSquareIcon /></a>
+      </div>
+      <h3>{question.question}</h3>
+      <div className="matched flex items-center gap-2 flex-wrap">문단에서 찾은 표현
+        {match.terms.slice(0, 3).map(term => <span key={term} className="ue-badge ue-badge-sm">{term}</span>)}
+      </div>
+    </div>
+    <ResearchCharts question={question} research={review.research} />
+    <div className="context-sources" tabIndex={-1} ref={sourcesRef}>
+      <div className="source-heading flex items-center gap-2 justify-between" aria-live="polite">
+        <b>검수할 원문 <span>{sources.length}</span></b>
+        {service ? <button className="ue-btn ue-btn-sm" onClick={() => focusService(service)}
+          aria-label="서비스 필터 해제">{service}<XMarkIcon /></button>
+          : <span>{review.research.chart === 'history'
+            ? question.week.slice(5).replace('-', '.') + ' 측정 주 기준' : '원문 확인 후 선택'}</span>}
+      </div>
+      {!sources.length && <p className="no-results">이 서비스가 인용한 사이트가 제공된 원문 목록에 없습니다.</p>}
+      <ul className="sources">
+        {sources.map(s => <SourceRow key={s.domain} source={{ ...s, week: question.week }} review={review} />)}
+      </ul>
+      <div className="warnings">
+        <p>서비스 이름은 해당 사이트를 인용한 AI입니다. 인용한 페이지는 대표 원문과 다를 수 있습니다.</p>
+        <p>인용과 제품 언급은 AI 답변에서 관측한 수치입니다. 품질이나 사실 여부는 원문으로 확인하세요.</p>
+      </div>
+    </div>
+  </div>
 }
 
 function Results({ review }: { review: Review }) {
@@ -44,7 +96,7 @@ function Results({ review }: { review: Review }) {
   const sample = data.mode === 'sample'
   const day = (value: string) => value.replaceAll('-', '.')
   const options: Filter[] = ['all', 'new', 'decreased', 'increased', 'missing', 'unchanged']
-  const outdated = !sample && Date.now() - Date.parse(data.fetchedAt) > 48 * 3_600_000
+
   return <>
     <div className="measurement">
       <div className="flex items-center justify-between gap-2">
@@ -52,12 +104,17 @@ function Results({ review }: { review: Review }) {
         <a className="origin" target="_blank" rel="noopener noreferrer" href={data.sourceUrl}>출처 GenRank.com <ArrowTopRightOnSquareIcon /></a>
       </div>
       <div className="scope">{data.category} · {sample ? '공개 순위 예시' : 'API 인용 답변 수'} · {day(data.fetchedAt.slice(0, 10))} 조회</div>
-      {outdated && <div className="warning" role="alert">최근 자료를 확인하지 못했습니다. 마지막 저장본입니다.</div>}
+      <div className="distribution" role="img" aria-label="검수 가능한 사이트의 변화별 구성">
+        {options.slice(1).map(kind => {
+          const size = data.sources.filter(source => source.kind === kind).length
+          return size > 0 && <span key={kind} data-kind={kind} style={{ flex: size }} />
+        })}
+      </div>
       <div className="filters flex items-center gap-2 flex-wrap" role="group" aria-label="출처 필터">
         {options.map(key => {
           const size = data.sources.filter(source => key === 'all' || source.kind === key).length
           return size > 0 && <button key={key} aria-pressed={filter === key} className="ue-btn ue-btn-sm"
-            onClick={() => setFilter(key)}>{labelFor(key, sample)} <span>{size}</span></button>
+            onClick={() => setFilter(key)}>{key !== 'all' && <i data-kind={key} />}{labelFor(key, sample)} <span>{size}</span></button>
         })}
       </div>
     </div>
@@ -80,9 +137,9 @@ function Preview({ review }: { review: Review }) {
   return <Dialog title="반영 전 미리보기" close={close}>
     <p>선택한 문단 끝에 링크와 측정 주를 추가합니다.</p>
     <div className="excerpt">{review.target?.text}
-      {review.approved.map(source => <strong key={source.label}> {formatSource(source)}</strong>)}
+      {review.approved.map(source => <strong key={JSON.stringify(source)}> {formatSource(source)}</strong>)}
     </div>
-    <ul className="approved">{review.chosen.map(source => <li key={source.domain}>
+    <ul className="approved">{review.chosen.map(source => <li key={sourceId(source)}>
       <a href={source.url} target="_blank" rel="noreferrer">{source.title} <ArrowTopRightOnSquareIcon /></a>
       <div className="domain">{source.domain} · {source.week} 측정 주</div>
     </li>)}</ul>
@@ -98,28 +155,46 @@ function Preview({ review }: { review: Review }) {
 
 export function ReviewPanel({ review }: { review: Review }) {
   const { target, stale, locked, selected, different, error, data } = review
+  const { panel, setPanel, sources, showSources, service, focusService } = review.research
+  const outdated = data?.mode === 'api' && Date.now() - Date.parse(data.fetchedAt) > 48 * 3_600_000
   return <aside id="review" tabIndex={-1} data-testid="review-panel" className="ue-card panel" aria-label="출처 검수">
     <div className="panel-heading flex items-center justify-between">
-      <h2 className="flex items-center gap-2"><ClipboardDocumentCheckIcon />주간 출처 변화</h2>
+      <div className="panel-switch flex" role="group" aria-label="출처 보기">
+        <button aria-pressed={panel === 'context'} onClick={() => setPanel('context')}><ChartBarIcon />문단 분석</button>
+        <button aria-pressed={panel === 'weekly'} onClick={() => setPanel('weekly')}><ClipboardDocumentCheckIcon />주간 출처 변화</button>
+      </div>
       <button className="ue-btn ue-btn-sm ue-btn-square ue-btn-ghost" aria-label="검수 닫기" onClick={review.close}><XMarkIcon /></button>
     </div>
+    {outdated && <div className="warning" role="alert">최근 자료를 확인하지 못했습니다. 마지막 저장본입니다.</div>}
     {error ? <div className="failure"><p role="alert">{error}</p><button className="ue-btn ue-btn-sm" onClick={review.retry}>다시 시도</button></div>
       : !data ? <p className="failure" role="status">두 측정 주를 확인하고 있습니다…</p>
-      : <Results review={review} />}
+      : panel === 'weekly' ? <Results review={review} /> : <ContextResults review={review} />}
     <div className="panel-footer">
+      {selected.length > 0 && <div className="selection-list">
+        {selected.map(s => <button key={sourceId(s)} disabled={locked} onClick={() => review.toggle(s)}
+          aria-label={s.title + ' 선택 해제'} title={s.title}>{s.domain}<XMarkIcon /></button>)}
+      </div>}
       {review.message && <p role="alert">{review.message}</p>}
       {locked ? <div className="target-line">읽기 전용 상태에서는 문서에 반영할 수 없습니다.</div>
         : <div className="target-line flex items-center gap-2">
           <b>반영 문단</b>
-          {stale || !target ? <span role="alert">{stale ? '문단이 변경됐습니다.' : '본문을 선택하세요.'}</span>
+          {stale || different || !target ? <span role="alert">{stale || different ? '문단이 변경됐습니다.' : '본문을 선택하세요.'}</span>
             : <span className="truncate">{target.text}</span>}
           {(stale || !target || different) && <button className="ue-btn ue-btn-sm" data-testid="retarget"
             onClick={review.retarget}>문단 다시 선택</button>}
         </div>}
-      <button className="ue-btn ue-btn-primary ue-btn-block" data-testid="preview"
-        disabled={!review.canApply} onClick={() => review.setPreview(true)}>
-        {selected.length}개 선택 · 반영 전 미리보기 <ArrowRightIcon />
-      </button>
+      {panel === 'context' && !selected.length && (sources.length || service) ?
+        <button className="ue-btn ue-btn-block review-jump" onClick={() => {
+          if (!sources.length && service) focusService(service)
+          else showSources()
+        }}>
+          {sources.length ? <>검수할 원문 {sources.length}개 보기 <ArrowDownIcon /></>
+            : <>관련 원문 없음 · 필터 해제 <XMarkIcon /></>}
+        </button>
+        : <button className="ue-btn ue-btn-primary ue-btn-block" data-testid="preview"
+            disabled={!review.canApply} onClick={() => review.setPreview(true)}>
+            {selected.length}개 선택 · 반영 전 미리보기 <ArrowRightIcon />
+          </button>}
     </div>
     {review.preview && <Preview review={review} />}
   </aside>

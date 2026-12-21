@@ -1,37 +1,48 @@
 # 출처 검수 · alggtta-ed 플러그인
 
-비교 글을 발행하기 전에 AI 답변이 인용한 사이트가 어떻게 달라졌는지 살펴보고, 직접 읽은 원문만 문단에 추가합니다.
+커피머신 비교 글에서 문단을 클릭하면 관련 GenRank 질문과 차트가 열립니다. 어느 AI가 어떤 사이트를 인용했는지, 지난 측정 주와 무엇이 달라졌는지 살펴보고 직접 확인한 원문만 글에 추가하세요.
 
 [공개 체험판](https://hjkwon-github.github.io/alggtta-source-review/) · [플러그인 시연 영상](https://hjkwon-github.github.io/alggtta-source-review/video.html) · [출처 GenRank.com](https://www.genrank.com/ko-kr/c/products-home-coffee-machines)
 
-![커피머신 구매 가이드에서 사용하는 출처 검수](public/cover.png)
+![alggtta-ed에서 반자동 커피머신 문단을 선택하고 12월 13일의 제품별 순위를 확인하는 화면](docs/editor.png)
 
-## 사용 방법
+## 직접 검수해 보기
 
-1. 커피머신 구매 가이드에서 출처를 달 문단을 클릭합니다. **/ 출처검수** 버튼을 누르거나 바로 아래 빈 줄에서 `/출처검수`를 입력하고 Enter를 누릅니다. 데모는 처음부터 검수 목록이 열립니다.
-2. 두 측정 주와 출처별 변화를 비교합니다. **원문**을 새 탭에서 열고 문장과 맥락, 작성 주체와 날짜를 직접 확인합니다.
-3. 근거로 사용할 출처만 체크하고 **반영 전 미리보기**에서 대상 문단과 링크를 확인합니다. 원문을 열었는지는 기록하지만 실제로 읽었는지, 주장이 맞는지는 편집자가 판단합니다.
-4. 승인하면 선택한 링크와 해당 측정 주 시작일이 문단 끝에 붙습니다. 예를 들어 `[blog.alacartemall.com · 2026-12-20]`에서 도메인만 링크입니다. 여러 건을 한 번에 되돌릴 수 있습니다.
+1. 샘플 본문에서 출처를 달 문단을 누릅니다. 데모는 검수 패널이 열린 채로 시작합니다. 닫았다면 **/ 출처검수** 버튼을 누르거나 문단 바로 아래 빈 줄에서 `/출처검수`를 입력하고 Enter를 누르세요.
+2. **문단 분석**에서 질문과 차트를 확인합니다. 예를 들어 ‘자동 세척’과 ‘우유통’이 있는 문단을 누르면 전자동 머신의 교차 인용 표가 나옵니다. **주간 출처 변화**로 전환하면 커피머신 카테고리 전체에서 두 측정 주의 출처를 비교할 수 있습니다.
+3. **원문**을 새 탭에서 열어 작성자, 날짜와 문맥을 확인한 뒤 근거로 쓸 링크만 체크합니다. 플러그인은 링크를 누른 사실만 기록합니다. 주장을 뒷받침하는 자료인지는 편집자가 판단합니다.
+4. **반영 전 미리보기**에서 문단과 링크를 확인하고 승인합니다. 문단 끝의 `[blog.alacartemall.com · 2026-12-20]`처럼 도메인에 링크를 걸고 측정 주 시작일을 남깁니다. 여러 링크도 한 번에 실행 취소할 수 있습니다.
 
-목록을 닫거나 미리보기를 취소해도 링크가 들어가지 않습니다. 읽기 전용이거나 대상 문단의 위치, 내용, 서식이 바뀌면 반영을 차단합니다. 본문을 다시 클릭하고 **문단 다시 선택**을 누르세요. 문서와 검수 선택은 새로고침하면 초기화됩니다.
+취소하거나 읽기 전용일 때는 링크를 추가하지 않습니다. 출처를 선택한 뒤 커서를 다른 문단으로 옮기거나 대상 문단의 위치·내용·서식을 바꾸면 반영을 차단합니다. 원하는 문단을 누르고 **문단 다시 선택**으로 확인하세요. 새로고침하면 본문과 검수 선택이 초기화됩니다.
+
+## 문단에 맞는 차트 읽기
+
+[문단 분석 규칙](src/plugin/context.ts)은 현재 문단의 표현과 제품명을 [전자동 머신 관리](https://www.genrank.com/ko-kr/q/home-coffee-machines-best-fully-automatic), [드립 커피머신](https://www.genrank.com/ko-kr/q/home-coffee-machines-best-drip-filter), [홈바리스타용 에스프레소 머신](https://www.genrank.com/ko-kr/q/espresso-machines-home-baristas-ko) 세 질문과 연결합니다. ‘드립 머신의 인용 출처’처럼 쓰면 ‘인용 출처’에 맞춰 차트를 고릅니다. 차트는 직접 바꿀 수도 있습니다. 모바일에서는 본문 위의 **문단 분석**을 누르면 차트로 이동합니다. **검수할 원문 보기**를 누르면 차트 아래의 원문 목록으로 이동합니다. 소제목을 눌러도 관련 차트를 볼 수 있지만, 링크를 추가하려면 본문 문단을 선택해야 합니다. 주제가 불분명하거나 둘 이상이 동점이면 질문을 연결하지 않습니다.
+
+| 차트 | 샘플에서 눌러 볼 문단 | 읽는 방법 |
+| --- | --- | --- |
+| 인용 수 | 첫 문단 | 해당 주 AI 답변별 인용 링크 수입니다. 같은 사이트의 여러 링크도 셉니다. 막대를 누르면 해당 서비스가 인용한 사이트로 원문 목록을 좁힙니다. |
+| 교차 인용 | 자동 세척·우유통 | 사이트별로 인용한 AI 서비스를 표시합니다. 서비스 이름을 눌러 필터링합니다. 같은 사이트에서도 AI가 인용한 페이지와 대표 원문은 다를 수 있습니다. |
+| 제품 비교 | 주전자·종이 필터 | 최근 4주간 제품별 언급 횟수를 측정 횟수로 나눈 비율입니다. 한 답변이 여러 제품을 언급할 수 있습니다. |
+| 주간 추이 | 분쇄도·추출 시간 | 날짜를 눌러 값을 비교합니다. 공개 예시는 제품 순위, API는 제품을 언급한 서로 다른 AI 서비스 수입니다. 빈 구간은 비교할 자료가 부족한 주입니다. |
 
 ## 실행 환경과 데이터 구분
 
-- 기본 로컬 실행과 시연 영상은 **@alggtta/editor 8.1.0**을 사용합니다. npm 패키지의 공개 플러그인 SDK와 React 호스트를 사용하며 에디터 원본 소스를 포함하지 않습니다.
-- 배포용 에디터 토큰이 없는 경우 공개 사이트는 **Tiptap 체험판**으로 빌드합니다. 같은 검수 패널과 문서 반영 코드를 사용하며 명령 입력은 별도 단축 명령으로 처리합니다. 이 빌드에는 Alggtta SDK가 포함되지 않습니다.
-- **공개 순위 예시**는 2026년 12월 21일 [GenRank.com 한국어 커피머신](https://www.genrank.com/ko-kr/c/products-home-coffee-machines) 공개 표와 질문별 출처에서 확인한 6곳입니다. 12월 13일과 20일의 상위 10곳 내 순위를 비교합니다. 이전 주의 인용 수가 공개 표에 없으므로 순위 하락을 인용 수 감소로 해석할 수 없습니다. 영상도 이 고정 예시를 사용합니다. [원문별 질문 정보](src/sample.ts)
-- **API 인용 답변 수**는 서버 환경에 키가 있을 때만 표시됩니다. 실측 API 자료가 필요한 공모전 제출 전에는 이 표시와 두 측정 주, 도메인 토큰 적용 여부를 확인하고 해당 화면으로 영상을 다시 녹화해야 합니다.
+- 기본 로컬 실행과 시연 영상은 **@alggtta/editor 8.1.0**을 사용합니다. npm의 공개 플러그인 SDK와 React 호스트를 사용하며 에디터 원본 소스를 포함하지 않습니다.
+- 배포용 에디터 토큰이 없으면 공개 사이트는 **Tiptap 체험판**으로 빌드합니다. 검수 패널과 문서 반영 코드를 공유하고 슬래시 입력은 별도 단축 명령으로 처리합니다. 이 빌드에는 Alggtta SDK가 포함되지 않습니다.
+- **공개 자료 예시**와 **공개 순위 예시**는 2026년 12월 21일 확인한 [질문별 자료](src/questionSamples.ts)와 [카테고리 자료](src/sample.ts)입니다. 질문별로 12월 20일의 인용과 4주간의 제품 정보를 보여 줍니다. 12월 6일부터 한국어 측정 서비스가 8곳에서 6곳으로 바뀌었습니다. 주간 출처 변화는 12월 20일 상위 10곳 중 6곳의 순위를 13일과 비교합니다. 순위 하락이 인용 수 감소를 뜻하지는 않습니다. 영상도 이 고정 예시를 사용합니다.
+- **API 측정 자료**와 **API 인용 답변 수**는 서버에 키가 있을 때만 표시됩니다. 공모전 제출 전에는 공개 사이트의 API 표시와 측정 주, 배포 도메인용 에디터 토큰을 확인하고 해당 화면으로 영상을 녹화하세요.
 
 ## 로컬 개발
 
-Node.js 22.23.2와 npm을 사용합니다. 로컬 개발에서 에디터는 SDK가 지원하는 localhost용 테스트 설정을 사용합니다.
+Node.js 22.23.2와 npm을 사용합니다. localhost에서는 에디터 SDK의 테스트 설정을 씁니다.
 
 ```sh
 npm ci --ignore-scripts
 npm run dev
 ```
 
-키 없이 실행하면 공개 순위 예시가 표시됩니다. 실측값을 사용하려면 `.env.example`을 `.env.local`로 복사하고 서버 전용 `GENRANK_API_KEY`를 설정한 다음 개발 서버를 재시작하세요. 키를 `VITE_` 변수에 넣지 마세요.
+키 없이 실행하면 공개 자료 예시가 표시됩니다. 실측값을 사용하려면 `.env.example`을 `.env.local`로 복사하고 서버 전용 `GENRANK_API_KEY`를 설정한 다음 개발 서버를 재시작하세요. 키를 `VITE_` 변수에 넣지 마세요.
 
 ```sh
 npm test
@@ -42,7 +53,7 @@ npm run snapshot
 npm run preview
 ```
 
-`npm run build:sandbox`는 체험판을 빌드하고 비교 JSON을 만듭니다. 브라우저 테스트는 외부 요청을 가로채고 테스트 데이터로 명령 실행, 승인과 취소, 읽기 전용, 문단 변경, 여러 링크의 실행 취소, 오류와 모바일 레이아웃을 검사합니다.
+`npm run build:sandbox`는 체험판을 빌드하고 비교 JSON을 만듭니다. 브라우저 테스트는 외부 요청을 가로채고 테스트 데이터로 문단별 차트 전환, 명령 실행, 승인과 취소, 읽기 전용, 문단 변경, 여러 링크의 실행 취소, 오류와 모바일 레이아웃을 검사합니다.
 
 ## 에디터 연결
 
@@ -62,10 +73,11 @@ export function ReviewEditor({ token }: { token: string }) {
   const extensionConfig = useMemo(() => ({
     plugins: [createSourceReviewPlugin(review.onOpen)],
     customExtensions: [reviewHighlight],
+    link: { openOnClick: false, autolink: false },
   }), [review.onOpen])
   return <>
     <AlggttaEditor token={token} locale="ko" onCreate={review.onReady}
-      extensionConfig={extensionConfig} content="<p>검수할 문단입니다.</p>" />
+      extensionConfig={extensionConfig} content="<p>전자동 커피머신의 인용 출처를 확인합니다.</p>" />
     {review.open && <ReviewPanel review={review} />}
   </>
 }
@@ -75,22 +87,24 @@ export function ReviewEditor({ token }: { token: string }) {
 
 ## 데이터 처리와 한계
 
-[GenRank API v2](https://www.genrank.com/data/api)의 다음 경로를 서버에서 GET으로 요청합니다.
+[서버](server/genrank.ts)가 [GenRank API v2](https://www.genrank.com/data/api)에 GET으로 요청합니다. 기준 주소는 `https://www.genrank.com/api/v2`입니다. 캐시가 비어 있을 때 한 번의 전체 갱신에 총 9회 호출합니다.
 
-```text
-https://www.genrank.com/api/v2/runs?language=ko&scope=national&weeks=26
-https://www.genrank.com/api/v2/categories/products-home-coffee-machines/citations?language=ko&week=YYYY-MM-DD&limit=50&urls=3
-```
+| 경로 | 횟수 |
+| --- | ---: |
+| `/runs?language=ko&scope=national&weeks=26` | 1 |
+| `/categories/products-home-coffee-machines/citations?language=ko&week=YYYY-MM-DD&limit=50&urls=3` | 2 |
+| `/questions/{slug}/results?language=ko&week=YYYY-MM-DD` | 3 |
+| `/questions/{slug}/history?language=ko&weeks=5` | 3 |
 
-- 한국어 전국 측정에서 서로 다른 최근 두 `completed` 주를 선택합니다. 두 번째 경로는 각 주에 한 번씩 요청합니다. 한국 시간 일요일이 측정 주 시작일입니다.
-- 비교 단위는 도메인입니다. `responses`는 그 도메인을 인용한 서로 다른 AI 답변 수입니다. 상위 50곳의 진입·이탈과 증가·감소·유지를 구분합니다. ‘—’는 목록 밖이며 0건을 의미하지 않습니다.
-- 도메인별 상위 원문 세 개 중 주소와 도메인이 일치하는 HTTPS 원문 한 개를 제안합니다. 이번 주에 목록을 벗어난 출처는 이전 주 원문과 날짜로 기록합니다. 추천한 개별 페이지의 인용 수와 도메인 전체 수는 다를 수 있습니다.
-- 두 주의 모델 구성이 다르거나 답변이 누락되면 경고합니다. 비교할 주나 자료가 부족하거나 API가 오류 또는 오래된 응답을 반환하면 새 비교를 중단합니다. API 실패를 예시로 대체하지 않습니다.
-- [측정 방법](https://www.genrank.com/ko-kr/methodology)에 따른 관측치로 제품 품질, 판매량 또는 원문의 사실성을 판정할 수 없습니다.
+- **주간 출처 변화**는 한국어 전국 측정 중 최근 두 `completed` 주를 비교합니다. 한국 시간 일요일이 시작일입니다. 주별 상위 50개 도메인의 `responses`는 해당 사이트를 인용한 서로 다른 답변 수입니다. ‘—’는 목록 밖이므로 0건으로 해석할 수 없습니다. 각 도메인의 상위 페이지 세 개 중 주소가 일치하는 HTTPS 원문 하나를 제안합니다. 목록에서 빠진 사이트는 이전 주 원문과 날짜를 씁니다.
+- **문단 분석**은 [고정 질문 세 개](src/questions.ts)의 최근 완료 주 답변을 [서버에서 집계](server/questions.ts)합니다. 인용 수에는 답변의 모든 인용 항목이 포함됩니다. 도메인과 일치하는 HTTPS 링크를 추려 인용한 AI 서비스가 많은 순으로 최대 8개 사이트를 보여 줍니다. 사이트마다 가장 많은 서비스가 인용한 페이지를 하나 고릅니다.
+- 제품 비교는 `cells_4w`에서 모델별 측정 횟수를 확인할 수 있는 제품 중 언급 수 상위 5개까지 표시합니다. 추이는 5주를 조회해 최근 완료 주까지 최대 4주, 제품 3개를 표시합니다. 같은 모델 구성을 확인할 수 있는 주가 2개 이상일 때만 `mentioned`를 집계합니다. 측정값이 없으면 0으로 채우지 않습니다.
+- 두 주의 모델 구성이 다르거나 답변이 누락되면 경고합니다. 필수 주간 자료가 없거나 API가 오류 또는 오래된 저장본을 반환하면 비교 생성을 중단합니다. 개별 질문이나 추이 조회만 실패하면 경고와 함께 나머지 자료를 유지합니다. API 실패 시 고정 예시로 전환하지 않습니다.
+- [GenRank.com 측정 방법](https://www.genrank.com/methodology?hl=ko)에 따른 AI 답변 관측치로 제품 품질, 판매량 또는 주장의 사실성을 판정할 수 없습니다.
 
 ## 배포와 개인정보
 
-[GitHub Actions](.github/workflows/pages.yml)가 비교 결과만 JSON으로 만들어 정적 앱과 함께 GitHub Pages에 배포합니다. 한 번 갱신할 때 일반적으로 3회 요청하며 방문자가 늘어도 GenRank 요청이 추가되지 않습니다. 상시 서버와 별도의 데이터베이스는 사용하지 않습니다.
+[GitHub Actions](.github/workflows/pages.yml)가 집계 결과와 대표 원문 정보를 `comparison.json`으로 만들어 정적 앱과 함께 GitHub Pages에 배포합니다. AI 답변 전문은 포함하지 않습니다. 방문자는 로그인이나 개인 API 키 없이 같은 파일을 사용합니다. **문단 분석은 브라우저 안에서 실행하며 문서 본문과 검색어를 외부에 보내지 않습니다.** 원문을 열면 해당 사이트로 이동합니다. 에디터 라이선스 검증은 Alggtta SDK가 처리합니다.
 
 | [저장소의 Actions Secrets](https://github.com/hjkwon-github/alggtta-source-review/settings/secrets/actions) | 용도 |
 | --- | --- |
@@ -99,7 +113,7 @@ https://www.genrank.com/api/v2/categories/products-home-coffee-machines/citation
 
 설정 후 [배포 워크플로](https://github.com/hjkwon-github/alggtta-source-review/actions/workflows/pages.yml)에서 **Run workflow**를 실행합니다. main에 푸시할 때도 배포합니다. 키가 있으면 매일 10시 23분 KST에 새 자료를 확인하도록 예약되어 있습니다. 새 비교 생성이 실패하면 기존 배포가 유지됩니다. API 자료를 조회한 후 48시간이 지나면 화면에 경고가 표시됩니다.
 
-개발 서버는 측정 목록을 2시간, 완료된 각 주의 응답을 24시간 동안 메모리에 캐시합니다. 공개 사이트에서는 갱신 사이에 정적 JSON 한 개를 모든 방문자가 공유합니다. 브라우저는 비교에 필요한 고정 파일만 요청합니다. 문서 본문을 GenRank에 보내지 않으며 원문을 열 때는 외부 사이트로 이동합니다. 에디터의 라이선스 검증은 Alggtta SDK에서 처리합니다.
+개발 서버는 측정 목록을 2시간, 주별 인용 자료와 질문별 집계·이력을 24시간 동안 메모리에 캐시합니다. 동시에 들어온 같은 요청은 한 번만 처리하며, API 클라이언트당 분당 10회로 제한합니다. 공개 사이트 방문이나 문단 전환은 GenRank 요청을 추가하지 않습니다.
 
 ## 제작과 권리
 

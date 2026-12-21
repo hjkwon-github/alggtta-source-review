@@ -4,7 +4,11 @@ import { useEditorState } from '@tiptap/react'
 import type { Source } from '../data'
 import { applySources, getTarget, isTargetCurrent, type ReviewTarget } from '../plugin/document'
 import { highlightKey } from '../plugin/highlight'
+import { useResearch } from './useResearch'
 import { useComparison } from './useComparison'
+
+export type Candidate = Pick<Source, 'domain' | 'title' | 'url' | 'week'>
+export const sourceId = (source: Candidate) => JSON.stringify([source.domain, source.url, source.week])
 
 export type Filter = 'all' | Source['kind']
 
@@ -26,7 +30,7 @@ export function useReview() {
   const [readOnly, setReadOnly] = useState(false)
   const [target, setTarget] = useState<ReviewTarget | null>(null)
   const [visited, setVisited] = useState<string[]>([])
-  const [selected, setSelected] = useState<string[]>([])
+  const [selected, setSelected] = useState<Candidate[]>([])
   const [preview, setPreview] = useState(false)
   const [message, setMessage] = useState('')
   const [filter, setFilter] = useState<Filter>('all')
@@ -49,14 +53,24 @@ export function useReview() {
 
   const state = useEditorState({
     editor,
-    selector: ({ editor: current }) => ({
-      stale: !!target && (!current || !isTargetCurrent(current, target)),
-      editable: current?.isEditable,
-      cursor: current ? getTarget(current)?.pos : undefined,
-      size: current && !current.isDestroyed ? current.getText().trim().length : 0,
-    }),
+    selector: ({ editor: current }) => {
+      const cursor = current && getTarget(current)
+      const selection = current && !current.isDestroyed && current.state.selection
+      // A heading can inform research, but only a paragraph can receive links.
+      const heading = selection && selection.$from.sameParent(selection.$to) &&
+        selection.$from.parent.type.name === 'heading' ? selection.$from.parent.textContent : ''
+      return {
+        stale: !!target && (!current || !isTargetCurrent(current, target)),
+        editable: current?.isEditable,
+        cursor: cursor?.pos,
+        paragraph: cursor?.text ?? heading,
+        size: current && !current.isDestroyed ? current.getText().trim().length : 0,
+      }
+    },
   })
+  const research = useResearch(data, state?.paragraph ?? '', state?.cursor)
   const stale = !!state?.stale
+  const different = state?.cursor !== target?.pos
   const locked = readOnly || !state?.editable
 
   useEffect(() => {
@@ -64,12 +78,13 @@ export function useReview() {
     editor.view.dispatch(editor.state.tr.setMeta(highlightKey, open && !stale ? target : null))
   }, [editor, open, stale, target])
 
-  // Follow the cursor until a reviewer starts choosing sources. Never silently
-  // replace a paragraph that was edited while the panel was open.
+  // Follow typing for research. Pin an immutable target after the first
+  // selection so a later edit cannot redirect a pending approval.
   useEffect(() => {
-    if (editor && open && !stale && !selected.length && state &&
-        state.cursor !== target?.pos) setTarget(getTarget(editor))
-  }, [editor, open, stale, selected.length, state?.cursor, target?.pos])
+    if (editor && open && !selected.length && state && (stale || different)) {
+      setTarget(getTarget(editor))
+    }
+  }, [editor, open, stale, different, selected.length, state?.cursor, state?.paragraph])
 
   useEffect(() => {
     if (!notice) return
@@ -78,6 +93,7 @@ export function useReview() {
   }, [notice])
 
   function close() {
+    research.follow()
     setOpen(false)
     setSelected([])
     setVisited([])
@@ -93,14 +109,16 @@ export function useReview() {
     setPreview(false)
   }
 
-  function toggle(domain: string) {
-    if (locked || !visited.includes(domain)) return
-    setSelected(items => items.includes(domain) ? items.filter(item => item !== domain) : [...items, domain])
+  function toggle(source: Candidate) {
+    const key = sourceId(source)
+    if (locked || !visited.includes(key)) return
+    setSelected(items => items.some(item => sourceId(item) === key)
+      ? items.filter(item => sourceId(item) !== key) : [...items, source])
   }
 
-  const chosen = data?.sources.filter(s => selected.includes(s.domain) && visited.includes(s.domain)) ?? []
+  const chosen = selected.filter(s => visited.includes(sourceId(s)))
   const approved = chosen.map(({ domain: label, week, url }) => ({ label, week, url }))
-  const canApply = !locked && !stale && !!target && !!approved.length
+  const canApply = !locked && !stale && !different && !!target && !!approved.length
 
   function apply() {
     if (!editor || !preview || !canApply || !target) return
@@ -120,12 +138,17 @@ export function useReview() {
 
   return {
     editor, onReady, onOpen, open, close, readOnly, locked, stale, target, retarget,
-    size: state?.size ?? 0, different: state?.cursor !== target?.pos,
+    size: state?.size ?? 0, different, research,
+    showResearch() {
+      research.setPanel('context')
+      showSection('review')
+    },
     toggleReadOnly() { setPreview(false); setReadOnly(value => !value) },
     data, error, retry, filter, setFilter, message, notice,
     visited, selected, toggle,
-    visit(domain: string) {
-      setVisited(items => items.includes(domain) ? items : [...items, domain])
+    visit(source: Candidate) {
+      const key = sourceId(source)
+      setVisited(items => items.includes(key) ? items : [...items, key])
     },
     preview, setPreview, chosen, approved, canApply, apply,
   }

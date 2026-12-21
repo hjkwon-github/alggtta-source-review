@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import { CATEGORY_KEY, safeUrl } from '../src/data'
 import { sample } from '../src/sample'
+import { SLUGS } from '../src/questions'
 import { createGenRankClient, GenRankError } from './genrank'
 
 const older = '2026-12-13'
@@ -50,6 +51,9 @@ function mockServer(handle: (week: string | null) => Response, now = Date.now) {
     assert.equal(options?.body, undefined)
     assert.equal(new Headers(options?.headers).get('Authorization'), 'Bearer test-only')
     calls.push(url)
+    // Question detail tests use their own fixtures. Unavailable details must
+    // never mask category comparisons or alter how weekly data is selected.
+    if (url.pathname.includes('/questions/')) return Response.json({})
     return handle(url.searchParams.get('week'))
   }
   return { calls, load: createGenRankClient('test-only', request, now) }
@@ -65,6 +69,10 @@ test('two latest distinct completed weeks, domain counts and article dates, incl
     '/api/v2/runs?language=ko&scope=national&weeks=26',
     ...[older, newer].map(w =>
       `/api/v2/categories/${CATEGORY_KEY}/citations?language=ko&week=${w}&limit=50&urls=3`),
+    ...Object.values(SLUGS).flatMap(slug => [
+      `/api/v2/questions/${slug}/results?language=ko&week=${newer}`,
+      `/api/v2/questions/${slug}/history?language=ko&weeks=5`,
+    ]),
   ])
   assert.equal(data.mode, 'api')
   assert.equal(data.previousWeek, older)
@@ -89,14 +97,14 @@ test('in-flight deduplication, run index refresh and per-week reuse', async () =
   }, () => time)
   await Promise.all([load(), load(), load()])
   await load()
-  assert.equal(calls.length, 3)
+  assert.equal(calls.length, 9)
   time += 2 * 3_600_000
   assert.equal((await load()).currentWeek, next)
-  assert.equal(calls.length, 5)
-  assert.equal(calls[4]?.searchParams.get('week'), next)
+  assert.equal(calls.length, 17)
+  assert.equal(calls[10]?.searchParams.get('week'), next)
   time += 24 * 3_600_000
   await load()
-  assert.equal(calls.length, 8)
+  assert.equal(calls.length, 26)
 })
 
 test('no substitution for missing weeks, missing citations or an older response', async () => {

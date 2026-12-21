@@ -31,7 +31,7 @@ test('one broken title, unsafe link or inconsistent comparison rejects the whole
 })
 
 test('distinguishes drops in API counts from rank changes and dates a missing source to its last week', () => {
-  const api = { ...sample, mode: 'api', fetchedAt: '2026-12-21T07:00:00.000Z' }
+  const api = { ...sample, questions: undefined, mode: 'api', fetchedAt: '2026-12-21T07:00:00.000Z' }
   const drop = { ...first, previous: 20, current: 10, kind: 'decreased' }
   const exited = { ...drop, current: null, week: sample.previousWeek, kind: 'missing' }
   for (const row of [drop, exited]) {
@@ -39,4 +39,25 @@ test('distinguishes drops in API counts from rank changes and dates a missing so
   }
   assert.throws(() => validateComparison({ ...api, sources: [{ ...drop, kind: 'increased' }] }))
   assert.throws(() => validateComparison({ ...api, sources: [{ ...exited, week: sample.currentWeek }] }))
+})
+
+test('validates question measurements, service references, HTTPS and aligned time series', () => {
+  const q = sample.questions![0]
+  const site = q.sources[0]
+  const history = q.history!
+  for (const change of [
+    { topic: 'toString' }, { week: sample.previousWeek }, { services: [q.services[0], q.services[0]] },
+    { services: q.services.map(s => ({ ...s, links: null })) },
+    { sources: [{ ...site, url: 'https://unrelated.example/article' }] },
+    { sources: [{ ...site, models: ['unknown'] }] },
+    { sources: [{ ...site, models: [site.models[0], site.models[0]] }] },
+    { mentions: [{ name: 'A', count: 0, trials: 0 }] }, { mentions: [{ name: 'A', count: 3, trials: 2 }] },
+    { history: { ...history, metric: 'models' } },
+    { history: { ...history, weeks: [...history.weeks].reverse() } },
+    { history: { ...history, series: [{ name: 'A', values: [1, 2] }] } },
+    { history: { ...history, series: [{ name: 'A', values: [1, 2, null, 0] }] } },
+  ]) {
+    assert.throws(() => validateComparison({ ...sample, questions: [{ ...q, ...change }] }), /질문별/)
+  }
+  assert.throws(() => validateComparison({ ...sample, questions: [q, q] }), /질문별/)
 })
