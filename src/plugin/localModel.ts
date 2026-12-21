@@ -1,5 +1,6 @@
 interface LocalOptions {
   signal?: AbortSignal
+  pickSentence?: boolean
   /** Model loading progress, from 0 to 1. Generation starts at 1. */
   progress?: (ratio: number) => void
 }
@@ -26,7 +27,7 @@ export async function supportsLocalModel(): Promise<boolean> {
 
 /** Start a fresh, disposable worker only after the user opts in. */
 export async function generateLocal(
-  instruction: string, input: string, { signal, progress }: LocalOptions = {},
+  instruction: string, input: string, { signal, progress, pickSentence }: LocalOptions = {},
 ): Promise<string> {
   signal?.throwIfAborted()
   if (!instruction.trim()) throw Error('요청을 입력해 주세요.')
@@ -56,7 +57,7 @@ export async function generateLocal(
             progress?.(loaded)
             break
           case 'ready':
-            worker.postMessage({ instruction, input })
+            worker.postMessage({ instruction, input, ...(pickSentence && { pickSentence }) })
             progress?.(1)
             break
           case 'result': {

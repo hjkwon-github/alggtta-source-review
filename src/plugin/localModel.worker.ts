@@ -1,4 +1,5 @@
 import { CreateMLCEngine, type ModelRecord } from '@mlc-ai/web-llm'
+import { sentencesIn } from './reviewQuestion'
 import type { ModelEvent } from './localModel'
 
 // WebLLM 0.2.89's official Qwen3 build, with immutable artifact revisions.
@@ -43,18 +44,22 @@ async function load() {
     },
   })
   assets.clear()
-  self.onmessage = async ({ data }: MessageEvent<{ instruction: string, input: string }>) => {
+  self.onmessage = async ({ data }: MessageEvent<{ instruction: string, input: string, pickSentence?: boolean }>) => {
     self.onmessage = null
     try {
-      const reference = data.input.trim() ? `원문:\n${data.input}\n\n` : ''
+      const choices = data.pickSentence ? sentencesIn(data.input) : []
+      const numbered = choices.map((s, i) => String(i + 1) + '. ' + s).join('\n')
+      const grammar = 'root ::= ' + choices.map((_, i) => JSON.stringify(String(i + 1))).join(' | ')
+      const reference = data.input.trim() ? `원문:\n${numbered || data.input}\n\n` : ''
       const result = await engine.chat.completions.create({
         messages: [
           { role: 'system', content: '한국어 편집자입니다. 원문의 핵심 단어, 제품명과 숫자를 정확히 유지하세요. 원문에 없는 사실을 만들지 마세요. 요청한 결과만 간결하게 쓰세요. 번역할 언어를 지정하면 그 언어로, 그 외에는 한국어로 답하세요.' },
           { role: 'user', content: `${reference}요청: ${data.instruction} /no_think` },
         ],
         extra_body: { enable_thinking: false, resumable: { enabled: false } },
-        temperature: 0.3,
-        max_tokens: 512,
+        ...(choices.length ? {
+          response_format: { type: 'grammar' as const, grammar }, temperature: 0, max_tokens: 6,
+        } : { temperature: 0.3, max_tokens: 512 }),
       })
       send({ type: 'result', text: result.choices[0]?.message.content ?? '' })
     } catch {

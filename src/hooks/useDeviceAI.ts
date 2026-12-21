@@ -75,7 +75,7 @@ export function useDeviceAI() {
       const { generateLocal } = await import('../plugin/localModel')
       if (current.current !== job) return
       const text = await generateLocal(job.instruction, job.input, {
-        signal: job.controller.signal,
+        signal: job.controller.signal, pickSentence: !!job.question,
         progress: n => { if (current.current === job) setProgress(Math.max(0, Math.min(1, n))) },
       })
       if (current.current !== job) return

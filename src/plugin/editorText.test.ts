@@ -21,7 +21,10 @@ test('never remove unmatched target-like text in custom prompts', () => {
 test('quotes and measured names never come from a generated claim', () => {
   const q = questionSamples[0]
   const input = '커피머신을 비교합니다. 우유통은 하루에 1번 세척합니다.'
-  const result = reviewQuestion(input, '우유통은 하루에 10번 세척합니다. 제품 Z', q)
+  assert.equal(reviewQuestion(input, '우유통은 하루에 10번 세척합니다. 제품 Z', q), null)
+  assert.equal(reviewQuestion(input, '0', q), null)
+  assert.equal(reviewQuestion(input, '3', q), null)
+  const result = reviewQuestion(input, '2', q)
   assert.equal(result?.quote, '우유통은 하루에 1번 세척합니다.')
   assert.equal(result?.week, q.week)
   assert.ok(result && q.sources.includes(result.source))

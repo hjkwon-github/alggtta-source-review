@@ -71,8 +71,8 @@ test('device review asks before download, is cancellable and never auto-inserts 
         document.body.dataset.workers = String(++workers)
         if (workers > 1) setTimeout(() => this.onmessage?.(new MessageEvent('message', { data: { type: 'ready' } })), 10)
       }
-      postMessage({ input }: { input: string }) {
-        const text = input.includes('Draft217') && !input.includes('제품 A') ? input : ''
+      postMessage({ input, pickSentence }: { input: string, pickSentence: boolean }) {
+        const text = pickSentence && input.includes('Draft217') && !input.includes('제품 A') ? '1' : ''
         this.onmessage?.(new MessageEvent('message', { data: { type: 'result', text } }))
       }
       terminate() { document.body.dataset.terminated = String(workers) }
