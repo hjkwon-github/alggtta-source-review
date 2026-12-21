@@ -5,7 +5,7 @@ import { DeviceDialog } from './components/DeviceDialog'
 import { Dialog } from './components/Dialog'
 import { Toolbar } from './components/Toolbar'
 import { ReviewPanel } from './components/ReviewPanel'
-import { chartLabels } from './hooks/useResearch'
+import { chartLabels, topicLabels } from './hooks/useResearch'
 import { useReview } from './hooks/useReview'
 
 const sandbox = import.meta.env.VITE_SANDBOX === 'true'
@@ -15,7 +15,7 @@ function Help({ close }: { close: () => void }) {
   return <Dialog title="출처 검수 사용법" close={close}>
     <ol>
       <li>본문에서 링크를 달 문단을 누르세요. 새 줄에서 <b>/출처검수</b>를 입력하고 Enter를 누르면 바로 위 문단이 선택됩니다.</li>
-      <li><b>문단 분석</b>은 현재 문단의 표현을 이 브라우저에서 찾아 커피머신 관련 질문 세 개와 대조합니다. 새 줄에 ‘드립 커피머신 제품 비교’를 입력한 뒤 ‘추이’를 덧붙여 보세요.</li>
+      <li><b>문단 분석</b>은 현재 문단의 표현을 이 브라우저에서 찾아 커피머신 관련 질문 세 개와 대조합니다. ‘커피머신 추천’처럼 범위가 넓으면 관련 질문별로 인용 수를 비교합니다. 새 줄에 ‘드립 커피머신 제품 비교’를 입력한 뒤 ‘추이’를 덧붙여 보세요.</li>
       <li>막대나 교차표의 AI 이름을 누르면 관련 사이트만 남습니다. 추이에서 날짜를 누르면 그 주의 수치가 나옵니다. 아래 원문은 질문에 표시된 측정 주 기준입니다.</li>
       <li><b>AI 답변</b>은 GenRank가 측정한 서비스별 제품과 인용 수를 비교합니다. 기기 내 AI로 검수할 문장을 고르면 주제별 확인 질문이 나옵니다. 모델을 다운로드하기 전에 확인을 받습니다.</li>
       <li><b>주간 출처 변화</b>에서는 두 주의 출처를 비교합니다. ‘—’는 해당 주의 비교 목록 밖이라는 뜻입니다.</li>
@@ -33,13 +33,15 @@ function Workspace({ reset }: { reset: () => void }) {
   const [confirmReset, setConfirmReset] = useState(false)
   const { editor, readOnly, locked, onReady, onOpen, research } = review
   const { question, chart } = research
-  const topics = { automatic: '전자동', drip: '드립', espresso: '에스프레소' }
+  const liveLabel = question ? topicLabels[question.topic] + ' · ' + chartLabels[chart]
+    : research.summary.length ? '관련 질문 ' + research.summary.length + '개'
+    : research.paragraphLength ? '일치하는 질문 없음' : '문단을 입력하세요'
   return <main className="wrap">
     <div className="workspace-bar flex items-center justify-between gap-3">
       <div className="doc-name flex items-center gap-2"><DocumentTextIcon />샘플 문서
         <span className="ue-badge ue-badge-sm">{sandbox ? 'Tiptap 체험판' : 'alggtta-ed 8.1.0'}</span>
         {review.open && research.panel === 'context' &&
-          <span className="switch-hint">문단을 누르면 오른쪽 차트가 바뀝니다.</span>}
+          <span className="switch-hint">입력한 문단에 맞춰 차트가 바뀝니다.</span>}
       </div>
       <div className="actions flex items-center gap-2">
         <button className="ue-btn ue-btn-ghost ue-btn-sm" data-testid="readonly" onClick={review.toggleReadOnly} aria-pressed={readOnly}>
@@ -48,7 +50,7 @@ function Workspace({ reset }: { reset: () => void }) {
         <button className="ue-btn ue-btn-ghost ue-btn-sm" aria-label="샘플 복원" title="샘플 복원"
           onClick={() => setConfirmReset(true)} disabled={locked}><ArrowPathIcon /><span>샘플 복원</span></button>
         <button data-testid="open-review" className="ue-btn ue-btn-sm ue-btn-primary" disabled={!editor}
-          onClick={() => editor && onOpen(editor)}><span>/</span> 출처검수</button>
+          onClick={review.showResearch}><span>/</span> 출처검수</button>
       </div>
     </div>
     <div className={review.open ? 'workspace' : 'workspace single'}>
@@ -57,11 +59,11 @@ function Workspace({ reset }: { reset: () => void }) {
           {editor && !editor.isDestroyed && <Toolbar editor={editor} locked={locked} />}
           <span className="length">{review.size.toLocaleString()}자</span>
         </div>
-        {review.open && <button className="jump-to-chart" onClick={review.showResearch}>
+        <button className="jump-to-chart" data-collapsed={!review.open} disabled={!editor} onClick={review.showResearch}>
           <ChartBarIcon />문단 분석
-          <span>{question ? topics[question.topic] + ' · ' + chartLabels[chart] : '분석 결과 보기'}</span>
+          <span>{liveLabel}</span>
           <ArrowDownIcon />
-        </button>}
+        </button>
         <div className="article">
           <header className="article-title flex items-center justify-between">
             <div>

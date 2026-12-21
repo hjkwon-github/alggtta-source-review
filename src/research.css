@@ -157,3 +157,21 @@
   .answer-summary { padding: 10px }
   .answer-marks i { width: 6px }
 }
+
+.jump-to-chart[data-collapsed="true"] {
+  display: flex; width: 100%; align-items: center; gap: 8px; padding: 10px 18px;
+  background: #eef7f3; color: var(--green); cursor: pointer; font-size: 14px; font-weight: 670;
+}
+.jump-to-chart[data-collapsed="true"] span { margin-left: auto; font-size: 13px; font-weight: 530 }
+.typed-count { display: inline-block; font-size: 13px; color: var(--green); font-variant-numeric: tabular-nums }
+.related .context-head p, .related button span span { font-size: 13px; color: #64746c; font-weight: 480 }
+.related figure { padding: 0 var(--pad) 12px; margin: 0; display: block }
+.related figcaption { color: #21382f; font-weight: 680; font-size: 14px; margin-bottom: 8px }
+.related figure button {
+  display: block; width: 100%; text-align: left; padding: 13px 15px; margin-bottom: 10px;
+  border: 1px solid var(--line); border-radius: 10px; font-size: 14px; color: var(--green);
+}
+.related figure button:hover { border-color: #99c4b2; background: #f5faf8 }
+.related .question-title { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 4px 0; font-weight: 600; color: var(--ink) }
+.related .question-title svg { color: var(--green); width: 16px }
+.related strong { font-variant-numeric: tabular-nums; font-size: 13px }

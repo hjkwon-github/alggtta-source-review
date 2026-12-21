@@ -1,6 +1,7 @@
 import { ArrowDownIcon, ArrowRightIcon, ArrowTopRightOnSquareIcon, CalendarDaysIcon, CheckCircleIcon,
   ChartBarIcon, ClipboardDocumentCheckIcon, InformationCircleIcon, SparklesIcon, XMarkIcon } from '@heroicons/react/24/outline'
 import { sourceId, type Candidate, type Review, type Filter } from '../hooks/useReview'
+import { topicLabels } from '../hooks/useResearch'
 import { formatSource } from '../plugin/document'
 import type { Source } from '../data'
 import { SLUGS, type Reference } from '../questions'
@@ -49,29 +50,66 @@ function SourceRow({ source, review }: { source: Article, review: Review }) {
   </li>
 }
 
+function RelatedQuestions({ review }: { review: Review }) {
+  const { data, research } = review
+  if (!data) return null
+  return <div className="review-scroll related" ref={research.scrollRef}>
+    <div className="context-head">
+      <div className="flex items-center justify-between flex-wrap gap-2">
+        <span className="scope">{data.currentWeek.replaceAll('-', '.')} · {data.mode === 'sample' ? '공개 자료 예시' : 'API 측정 자료'}</span>
+        <a className="origin" href={data.sourceUrl} target="_blank" rel="noreferrer">출처 GenRank.com <ArrowTopRightOnSquareIcon /></a>
+      </div>
+      <h3 aria-live="polite">관련 질문 {research.summary.length}개</h3>
+      <p>질문을 선택하거나 문단에 구체적인 제품이나 종류를 입력하세요.</p>
+    </div>
+    <figure aria-label="질문별 인용 링크 수">
+      <figcaption>AI 답변에 포함된 인용 링크 수</figcaption>
+      {research.summary.map(row =>
+        <button key={row.topic} onClick={() => research.pickTopic(row.topic)}>
+          <span className="flex items-center justify-between gap-2">
+            <b>{topicLabels[row.topic]}</b>
+            <span>{row.measured === row.services ? 'AI ' + row.services + '곳' : 'AI ' + row.services + '곳 중 ' + row.measured + '곳 측정'}</span>
+          </span>
+          <span className="question-title">{row.title}<ArrowRightIcon /></span>
+          <span className="flex items-center gap-3">
+            <span className="track grow"><span className="fill" style={{ width: row.percent + '%' }} /></span>
+            <strong>{row.measured ? row.links + '개' : '자료 없음'}</strong>
+          </span>
+        </button>)}
+    </figure>
+    <div className="warnings">
+      <p>답변별 인용 링크를 합산했습니다. 같은 사이트가 여러 번 포함될 수 있습니다.</p>
+      {data.warnings.map(warning => <p key={warning}>{warning}</p>)}
+    </div>
+  </div>
+}
+
 function ContextResults({ review }: { review: Review }) {
-  const { question, match, service, sources, sourcesRef, focusService, setPanel } = review.research
+  const { question, match, service, sources, sourcesRef, focusService } = review.research
   const { data } = review
   if (!data) return null
+  if (!question && review.research.summary.length) return <RelatedQuestions review={review} />
   if (!question || !match) return <div className="failure context-empty">
     <ChartBarIcon />
     <h3>연결된 질문이 없습니다</h3>
+    {review.research.paragraphLength > 0 && <span className="typed-count">현재 문단 {review.research.paragraphLength}자 분석</span>}
     <p>{!data.questions?.length ? '이 측정 주의 질문별 자료가 없습니다.' :
-      '전자동 세척, 드립, 반자동 추출 중 한 가지 주제가 담긴 문단을 선택해 보세요.'}</p>
+      '현재 데모는 커피머신만 다룹니다. ‘커피머신 추천’이나 ‘드립 커피 추이’를 입력해 보세요.'}</p>
     {data.warnings.map(warning => <p key={warning}>{warning}</p>)}
-    <button className="ue-btn ue-btn-sm" onClick={() => setPanel('weekly')}>주간 출처 변화 보기</button>
   </div>
   const url = 'https://www.genrank.com/ko-kr/q/' + SLUGS[question.topic]
-  return <div className="review-scroll" key={review.research.scope + review.research.panel}>
+  return <div className="review-scroll" ref={review.research.scrollRef} key={review.research.scope + review.research.panel}>
     <div className="context-head" aria-live="polite" data-testid="context-head">
       <div className="flex items-center justify-between gap-2 flex-wrap">
         <span className="scope">{question.week.replaceAll('-', '.')} · {data.mode === 'sample' ? '공개 자료 예시' : 'API 측정 자료'}</span>
         <a className="origin" href={url} target="_blank" rel="noreferrer">출처 GenRank.com <ArrowTopRightOnSquareIcon /></a>
       </div>
       <h3>{question.question}</h3>
-      <div className="matched flex items-center gap-2 flex-wrap">문단에서 찾은 표현
-        {match.terms.slice(0, 3).map(term => <span key={term} className="ue-badge ue-badge-sm">{term}</span>)}
-      </div>
+      {review.research.manualTopic
+        ? <button className="ue-btn ue-btn-sm ue-btn-ghost" onClick={() => review.research.pickTopic(undefined)}>관련 질문 다시 보기</button>
+        : <div className="matched flex items-center gap-2 flex-wrap">문단에서 찾은 표현
+          {match.terms.slice(0, 3).map(term => <span key={term} className="ue-badge ue-badge-sm">{term}</span>)}
+        </div>}
     </div>
     {review.research.panel === 'answers'
       ? <AnswerComparison question={question} review={review} />
@@ -190,7 +228,11 @@ export function ReviewPanel({ review }: { review: Review }) {
           {(stale || !target || different) && <button className="ue-btn ue-btn-sm" data-testid="retarget"
             onClick={review.retarget}>문단 다시 선택</button>}
         </div>}
-      {panel !== 'weekly' && !selected.length && (sources.length || service) ?
+      {panel !== 'weekly' && !selected.length && data && !review.research.question ?
+        <button className="ue-btn ue-btn-block review-jump" onClick={() => setPanel('weekly')}>
+          주간 출처 변화 보기 <ArrowRightIcon />
+        </button>
+        : panel !== 'weekly' && !selected.length && (sources.length || service) ?
         <button className="ue-btn ue-btn-block review-jump" onClick={() => {
           if (!sources.length && service) focusService(service)
           else showSources()

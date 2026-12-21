@@ -44,14 +44,6 @@ export function useReview() {
     instance.view.dom.setAttribute('aria-label', '샘플 문서 본문')
   }, [])
 
-  const onOpen = useCallback((instance: Editor) => {
-    setTarget(getTarget(instance))
-    setOpen(true)
-    setMessage('')
-    setPreview(false)
-    showSection('review')
-  }, [])
-
   const state = useEditorState({
     editor,
     selector: ({ editor: current }) => {
@@ -70,7 +62,23 @@ export function useReview() {
     },
   })
   const device = useDeviceAI()
-  const research = useResearch(data, state?.paragraph ?? '', state?.cursor)
+  const research = useResearch(editor, data, state?.paragraph ?? '', state?.cursor)
+  const { follow } = research
+  const onOpen = useCallback((instance: Editor) => {
+    setTarget(target => target ?? getTarget(instance))
+    follow()
+    setOpen(true)
+    setMessage('')
+    setPreview(false)
+  }, [follow])
+
+  // A slash command belongs to the editing flow. Only the explicit panel
+  // controls should move keyboard focus away from the editor.
+  const onSlash = useCallback((instance: Editor) => {
+    onOpen(instance)
+    if (!instance.isDestroyed && !instance.view.hasFocus()) instance.view.focus()
+  }, [onOpen])
+
   const stale = !!state?.stale
   const different = state?.cursor !== target?.pos
   const locked = readOnly || !state?.editable
@@ -94,14 +102,19 @@ export function useReview() {
     return () => clearTimeout(timer)
   }, [notice])
 
-  function close() {
-    research.follow()
-    setOpen(false)
+  function clearSelection() {
+    follow()
     setSelected([])
     setVisited([])
     setPreview(false)
     setFilter('all')
     setMessage('')
+  }
+
+  function close() {
+    clearSelection()
+    setOpen(false)
+    setTarget(null)
   }
 
   function retarget() {
@@ -131,7 +144,7 @@ export function useReview() {
       return
     }
     const paragraph = editor.view.nodeDOM(target.pos)
-    close()
+    clearSelection()
     setNotice(`출처 ${approved.length}개를 반영했습니다.`)
     if (paragraph instanceof HTMLElement) {
       requestAnimationFrame(() => paragraph.scrollIntoView({ block: 'center' }))
@@ -139,13 +152,13 @@ export function useReview() {
   }
 
   return {
-    editor, onReady, onOpen, open, close, readOnly, locked, stale, target, retarget,
+    editor, onReady, onOpen: onSlash, open, close, readOnly, locked, stale, target, retarget,
     size: state?.size ?? 0, different, research, device,
     askDevice() {
       if (research.question) device.review(research.question, state?.paragraph ?? '')
     },
     showResearch() {
-      research.setPanel('context')
+      if (editor) onOpen(editor)
       showSection('review')
     },
     toggleReadOnly() { setPreview(false); setReadOnly(value => !value) },
