@@ -1,0 +1,204 @@
+@layer theme, base, components, utilities;
+@import "tailwindcss/theme.css" layer(theme);
+@import "tailwindcss/utilities.css" layer(utilities);
+@plugin "daisyui" {
+  prefix: "ue-";
+  themes: false;
+  exclude: rootcolor, rootscrolllock, rootscrollgutter, scrollbar;
+  logs: false;
+}
+
+:root {
+  font-family: "Pretendard Variable", "Apple SD Gothic Neo", sans-serif;
+  color: #202f2b;
+  background: #f4f6f5;
+  font-synthesis: none;
+  -webkit-font-smoothing: antialiased;
+  --ink: #1d2927;
+  --muted: #67746f;
+  --green: #116b56;
+  --soft: #e8f5ef;
+  --line: #e1e7e4;
+  --color-base-100: white;
+  --color-base-200: #f5f7f6;
+  --color-base-300: #dbe2df;
+  --color-base-content: var(--ink);
+  --color-primary: var(--green);
+  --color-primary-content: white;
+  --radius-field: 8px;
+  --radius-box: 16px;
+  --radius-selector: 5px;
+  --size-selector: .25rem;
+  --size-field: .25rem;
+  --border: 1px;
+  --depth: 0;
+  --noise: 0;
+}
+body, h1, h2, p, ul { margin: 0 }
+body { min-width: 320px; line-height: 1.55; word-break: keep-all; overflow-wrap: anywhere }
+*, *::before, *::after { box-sizing: border-box }
+button, input { font: inherit; color: inherit; margin: 0 }
+button { background: transparent; border: 0 }
+a { color: var(--green); text-decoration: none }
+a:hover { text-decoration: underline }
+button:focus-visible, a:focus-visible, input:focus-visible { outline: 3px solid #51af94; outline-offset: 2px }
+svg { width: 19px; height: 19px; flex: none; vertical-align: middle }
+#root .ue-btn { text-decoration: none; font-weight: 600; letter-spacing: -.015em; line-height: 1.25; box-shadow: none }
+#root .ue-btn-sm { font-size: 14px; min-height: 34px; gap: 6px }
+#root .ue-btn-ghost:not([disabled]) { color: #53615c }
+#root .ue-btn-primary:not([disabled]) { background: var(--green); color: white; border-color: var(--green) }
+#root .ue-btn-primary:not([disabled]):hover { background: #0d5846 }
+#root .ue-btn:disabled { opacity: .42; cursor: default }
+#root .ue-btn-primary:disabled { opacity: 1; color: #71817b; background: #e9eeec; border: 0 }
+.wrap { width: min(1260px, 93%); margin-inline: auto }
+.topbar { background: white; border-bottom: 1px solid var(--line) }
+.topbar .wrap { height: 70px }
+.brand { font-weight: 800; font-size: 21px; letter-spacing: -.045em }
+.logo { width: 36px; height: 36px; display: grid; place-items: center; background: var(--green); border-radius: 10px; color: white }
+.logo svg { width: 25px; height: 25px; stroke-width: 1.8 }
+.brand small { font-size: 14px; color: #75817c; font-weight: 500; padding-left: 14px; border-left: 1px solid #dfe5e2; letter-spacing: 0 }
+.repo { background: #fff; margin-left: 8px }
+.repo svg:last-child, .origin svg, .article-link svg, .approved svg { width: 14px; height: 14px }
+.workspace-bar { min-height: 78px }
+.doc-name { font-size: 16px; font-weight: 660; letter-spacing: -.02em }
+.doc-name > svg { color: var(--muted) }
+.doc-name .ue-badge { background: #e6ebe9; color: #586762; font-size: 12px; font-weight: 550; padding: 4px 9px; height: auto; border: none }
+.actions .ue-btn-primary { padding-inline: 16px; min-height: 38px; margin-left: 6px }
+.actions .ue-btn-primary span { font-size: 17px; color: #b9e1d4; margin-right: 1px }
+.workspace { display: grid; grid-template-columns: minmax(0, 1.72fr) minmax(400px, 1fr); gap: 24px; align-items: start; padding-bottom: 36px }
+.single { grid-template-columns: minmax(0, 860px); justify-content: center }
+.paper, .panel { border: 1px solid #dce3e0; background: white; box-shadow: 0 2px 4px #10261f04; min-width: 0; border-radius: 15px }
+.paper-bar { padding: 12px 23px; min-height: 58px; border-bottom: 1px solid var(--line) }
+.tools { gap: 3px }
+.tools button { font-family: Arial, sans-serif; height: 32px }
+#root .tools button { font-size: 16px; font-weight: 480; width: 33px; color: #34433e }
+#root .tools button[aria-pressed=true] { background: var(--soft); color: var(--green) }
+.tools i { font-family: Georgia, serif; font-style: italic; font-weight: bold }
+.tools button:nth-child(3), .tools button:nth-child(8) { margin-left: 17px; position: relative }
+.tools button:is(:nth-child(3), :nth-child(8))::before { content: ''; width: 1px; height: 18px; background: var(--line); position: absolute; left: -11px }
+.length, .domain, .scope, .paper-footer, .warnings { color: var(--muted); font-size: 13px }
+.article { padding: 35px clamp(36px, 4.8vw, 74px) 18px }
+.article-title { margin-bottom: 25px; gap: 12px }
+.kicker { display: flex; align-items: center; font-weight: 700; color: var(--green); gap: 8px; font-size: 14px }
+.kicker::before { content: ''; height: 2px; width: 19px; background: currentColor }
+h1 { margin-top: 10px; font-size: clamp(26px,2.65vw,38px); letter-spacing: -.052em; font-weight: 770; line-height: 1.3 }
+.article-title img { width: 35%; max-width: 220px; height: auto }
+.paper .editor .ProseMirror {
+  color: #34433e; font-family: inherit; font-size: 17px; font-weight: 420; line-height: 1.86;
+  padding: 0; outline: none; background: transparent; min-height: 0; overflow-wrap: anywhere;
+  letter-spacing: -.015em; word-break: keep-all; white-space: pre-wrap;
+}
+.paper .editor .ProseMirror p { font: inherit; color: inherit; margin: 0 0 16px; line-height: inherit }
+.paper .editor .ProseMirror h2 { color: var(--ink); font-size: 21px; font-weight: 725; margin: 28px 0 6px; line-height: 1.55; letter-spacing: -.035em }
+.paper .editor .ProseMirror p.review-target {
+  background: #ebf6f1; box-shadow: 0 0 0 10px #ebf6f1; border-radius: 2px; position: relative;
+}
+.review-target::before { content: ''; display: block; position: absolute; top: -8px; bottom: -8px; left: -14px; background: #31977b; border-radius: 3px; width: 3px }
+.paper .editor .ProseMirror a { color: var(--green); text-decoration: underline; text-underline-offset: 3px }
+.paper-footer { padding: 16px 23px; border-top: 1px solid var(--line); font-weight: 470; margin-top: auto }
+.paper-footer svg { width: 16px }
+.workspace .panel { position: sticky; top: 16px; max-height: min(950px, calc(100dvh - 171px)); min-height: 550px; outline: 0; scroll-margin: 16px }
+.panel-heading { padding: 18px 19px 0 24px }
+h2 { font-size: 20px; line-height: 1.3; letter-spacing: -.03em; font-weight: 730 }
+.panel-heading h2 svg { stroke-width: 1.8; width: 24px; height: 24px; color: var(--green) }
+.measurement { padding: 15px 24px 16px; border-bottom: 1px solid var(--line) }
+.dates { font-size: 14px; font-weight: 580; color: #344942; font-variant-numeric: tabular-nums }
+.dates svg { color: var(--muted); width: 16px; height: 16px }
+.origin { font-size: 13px; font-weight: 620 }
+.scope { margin: 5px 0 16px; font-size: 12.5px }
+.filters .ue-btn { background: #fff; border-color: #dfe5e2; border-radius: 25px; color: #57635f; padding: 0 13px }
+.filters .ue-btn:hover { background: #f4f6f5 }
+.filters .ue-btn[aria-pressed=true] { color: #fff; background: #213f36; border-color: #213f36 }
+.filters span { font-weight: 500; font-size: 13px }
+.review-scroll { min-height: 0; overflow-y: auto; scrollbar-width: thin; scrollbar-color: #c4d1cb transparent }
+.instructions { margin: 0; font-weight: 490; padding: 11px 24px; color: #4a6b60; background: #f4f9f7; font-size: 13px }
+.instructions svg { width: 17px; height: 17px }
+.sources, .approved { list-style: none; padding: 0 }
+.source-row { padding: 16px 24px; border-bottom: 1px solid #e9eeeb }
+.source-row[data-selected=true] { background: #f2fbf7 }
+.source-row .ue-checkbox { border: 1.5px solid #96aba2; flex: none; cursor: pointer; align-self: flex-start; margin-top: 2px }
+.source-row .ue-checkbox:disabled { opacity: .65; background: #f8f9f8; cursor: not-allowed }
+.row-meta { color: var(--muted); font-size: 12px; font-weight: 520 }
+.row-meta svg { width: 13px; height: 13px }
+.row-meta .ue-badge { padding: 3px 8px; border: 0; border-radius: 5px; font-weight: 660; font-size: 12px; background: #e9eeec }
+.row-meta [data-kind=new] { background: #dbf4e8; color: #097250 }
+.row-meta [data-kind=decreased] { background: #fae9dd; color: #9f4d22 }
+.row-meta [data-kind=increased] { background: #e8eefd; color: #395ca4 }
+.row-title { margin: 6px 0 2px; color: var(--ink); font-size: 15.5px; font-weight: 660; line-height: 1.38; letter-spacing: -.025em; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden }
+#root .article-link { background: #fff; color: var(--green); padding: 0 10px; font-size: 13px; border-color: #ccdcd6; gap: 4px }
+#root .article-link:hover { background: #f1f7f4 }
+.domain { font-size: 12.5px; overflow-wrap: anywhere }
+.warnings { padding: 15px 24px; font-size: 12px; line-height: 1.6 }
+.warnings p + p { margin-top: 5px }
+.warning, [role=alert] { color: #a44326; font-size: 14px }
+.failure { padding: 30px 24px }
+.failure button { margin-top: 12px }
+.panel-footer { margin-top: auto; border-top: 1px solid var(--line); padding: 15px 23px 20px }
+.panel-footer .ue-btn-primary { height: 46px; font-size: 15px }
+.target-line { font-size: 13px; color: var(--muted); margin-bottom: 12px }
+.target-line b { color: var(--ink); white-space: nowrap }
+.target-line button { margin-left: auto }
+.ue-modal { color: var(--ink); background: #0a241c50; padding: 15px; border: 0 }
+.ue-modal-box { padding: 26px; border: none }
+.ue-modal-box p, .ue-modal-box ol { font-size: 15px; color: #4f5f58; margin: 15px 0; line-height: 1.7 }
+.ue-modal-box ol { padding-left: 22px }
+.ue-modal-box li + li { margin-top: 10px }
+.excerpt { font-size: 16px; line-height: 1.8; padding: 18px; border-radius: 10px; background: #f2f7f5 }
+.excerpt strong { color: var(--green) }
+.approved { font-size: 14px; margin-top: 18px }
+.approved a { font-weight: 620 }
+.notice { position: fixed; bottom: 26px; left: 50%; transform: translateX(-50%); background: #193b31; color: white; font-weight: 600; padding: 13px 22px; border-radius: 10px; z-index: 10; font-size: 15px; white-space: nowrap }
+@media(max-width: 1100px) {
+  .workspace { gap: 16px }
+  .article { padding-inline: 35px }
+  .source-row, .measurement, .instructions, .panel-footer, .panel-heading { padding-inline: 18px }
+}
+@media(max-width: 900px) {
+  .wrap { width: min(94%,735px) }
+  .workspace { display: flex; flex-direction: column }
+  .workspace > * { width: 100% }
+  .workspace .panel { position: static; max-height: calc(100dvh - 32px); scroll-margin-top: 10px }
+  .workspace-bar { min-height: 65px }
+  .article-title img { max-width: 180px }
+  .article { padding-top: 26px }
+  .actions .ue-btn-ghost span { display: none }
+  .brand small { display: none }
+  .paper-bar { padding-inline: 14px }
+}
+@media(max-width: 600px) {
+  .wrap { width: calc(100% - 24px) }
+  .brand { font-size: 18px; gap: 7px }
+  .logo { width: 31px; height: 31px }
+  .logo svg { width: 21px; height: 21px }
+  .topbar .wrap { height: 56px }
+  nav span, nav .repo svg:last-child, .length { display: none }
+  nav .repo { margin: 0 }
+  .topbar nav, .actions { gap: 1px }
+  .doc-name { flex-direction: column; align-items: flex-start; font-size: 13px; gap: 1px }
+  .doc-name svg { display: none }
+  .doc-name .ue-badge { font-size: 10px; padding: 2px 4px }
+  #root .actions .ue-btn { font-size: 13px; padding: 0 7px }
+  #root .actions .ue-btn-primary { margin-left: 2px; padding: 0 12px }
+  .paper-bar { padding: 6px; min-height: 47px }
+  .tools { width: 100%; justify-content: space-around; gap: 0 }
+  #root .tools button { width: 9.5%; padding: 0 }
+  .tools button:nth-child(3), .tools button:nth-child(8) { margin-left: 10px }
+  .tools button:is(:nth-child(3), :nth-child(8))::before { left: -7px }
+  .article { padding: 22px 24px 0 }
+  .article-title { gap: 4px; margin-bottom: 26px }
+  .article-title img { width: 32% }
+  .kicker { font-size: 12px }
+  h1 { font-size: clamp(20px,5.7vw,28px); margin-top: 6px }
+  .paper .editor .ProseMirror { font-size: 16px; line-height: 1.78 }
+  .paper .editor .ProseMirror h2 { font-size: 18px }
+  .paper-footer { font-size: 11px; padding: 13px }
+  .article-link { align-self: center }
+  .filters { gap: 5px }
+  #root .filters .ue-btn { font-size: 13px; padding-inline: 10px }
+  .dates, .origin, .instructions { font-size: 12px }
+  .row-title { font-size: 15px }
+  .dates { gap: 4px }
+  .source-row, .measurement, .panel-heading, .instructions, .panel-footer { padding-inline: 15px }
+  .source-row { gap: 9px }
+  .ue-modal-box { padding: 20px }
+}

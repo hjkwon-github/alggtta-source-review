@@ -1,0 +1,108 @@
+import { lazy, Suspense, useState } from 'react'
+import { ArrowPathIcon, ArrowTopRightOnSquareIcon, BookOpenIcon, CheckCircleIcon, ClipboardDocumentCheckIcon,
+  CodeBracketIcon, DocumentTextIcon, EyeIcon, LockClosedIcon, PencilSquareIcon, PlayCircleIcon } from '@heroicons/react/24/outline'
+import { Dialog } from './components/Dialog'
+import { Toolbar } from './components/Toolbar'
+import { ReviewPanel } from './components/ReviewPanel'
+import { useReview } from './hooks/useReview'
+
+const sandbox = import.meta.env.VITE_SANDBOX === 'true'
+const Host = sandbox ? lazy(() => import('./components/SandboxHost')) : lazy(() => import('./components/AlggttaHost'))
+
+function Help({ close }: { close: () => void }) {
+  return <Dialog title="출처 검수 사용법" close={close}>
+    <ol>
+      <li>본문에서 링크를 달 문단을 누르세요. 새 줄에서 <b>/출처검수</b>를 입력하고 Enter를 누르면 바로 위 문단이 선택됩니다.</li>
+      <li>이전 주와 최근 주의 변화를 살펴보세요. ‘—’는 이번 비교에 포함된 목록 밖이라는 뜻입니다.</li>
+      <li><b>원문</b>을 열고 내 글의 근거로 쓸 수 있는지 확인한 뒤 체크하세요. 편집자가 직접 내용을 판단해야 합니다.</li>
+      <li>미리보기에서 링크와 측정 주를 확인하고 승인하세요. 실행 취소로 한 번에 되돌릴 수 있습니다.</li>
+    </ol>
+    <p>{sandbox ? '이 공개 체험판은 Tiptap에서 같은 검수 로직을 실행합니다. alggtta-ed 플러그인의 동작은 시연 영상에서 볼 수 있습니다.' : '이 문서는 alggtta-ed 8.1.0의 출처 검수 플러그인을 사용합니다.'}</p>
+    <p>문서 본문은 브라우저에만 남으며 새로고침하면 초기화됩니다.</p>
+    <div className="ue-modal-action"><button className="ue-btn ue-btn-primary" onClick={close}>확인</button></div>
+  </Dialog>
+}
+
+function Workspace({ reset }: { reset: () => void }) {
+  const review = useReview()
+  const [confirmReset, setConfirmReset] = useState(false)
+  const { editor, readOnly, locked, onReady, onOpen } = review
+  return <main className="wrap">
+    <div className="workspace-bar flex items-center justify-between gap-3">
+      <div className="doc-name flex items-center gap-2"><DocumentTextIcon />샘플 문서
+        <span className="ue-badge ue-badge-sm">{sandbox ? 'Tiptap 체험판' : 'alggtta-ed 8.1.0'}</span>
+      </div>
+      <div className="actions flex items-center gap-2">
+        <button className="ue-btn ue-btn-ghost ue-btn-sm" data-testid="readonly" onClick={review.toggleReadOnly} aria-pressed={readOnly}>
+          {readOnly ? <><PencilSquareIcon />편집하기</> : <><EyeIcon />읽기 전용</>}
+        </button>
+        <button className="ue-btn ue-btn-ghost ue-btn-sm" aria-label="샘플 복원" title="샘플 복원"
+          onClick={() => setConfirmReset(true)} disabled={locked}><ArrowPathIcon /><span>샘플 복원</span></button>
+        <button data-testid="open-review" className="ue-btn ue-btn-sm ue-btn-primary" disabled={!editor}
+          onClick={() => editor && onOpen(editor)}><span>/</span> 출처검수</button>
+      </div>
+    </div>
+    <div className={review.open ? 'workspace' : 'workspace single'}>
+      <section id="document" className="ue-card paper" aria-label="샘플 문서">
+        <div className="paper-bar flex items-center justify-between">
+          {editor && !editor.isDestroyed && <Toolbar editor={editor} locked={locked} />}
+          <span className="length">{review.size.toLocaleString()}자</span>
+        </div>
+        <div className="article">
+          <header className="article-title flex items-center justify-between">
+            <div>
+              <span className="kicker">홈카페 가이드</span>
+              <h1>우리 집에 맞는<br />커피머신 고르는 법</h1>
+            </div>
+            <img src="./coffee.png" alt="" width="200" height="133" />
+          </header>
+          <div className="editor">
+            <Suspense fallback={<p>편집기를 준비하고 있습니다…</p>}>
+              <Host onReady={onReady} onOpen={onOpen} readOnly={readOnly} />
+            </Suspense>
+          </div>
+        </div>
+        <div className="paper-footer flex items-center gap-2">
+          <LockClosedIcon />본문은 이 브라우저에서만 편집하며 새로고침하면 초기화됩니다.
+        </div>
+      </section>
+      {review.open && <ReviewPanel review={review} />}
+    </div>
+    {review.notice && <div className="notice flex items-center gap-2" role="status"><CheckCircleIcon />{review.notice}</div>}
+    {confirmReset && <Dialog title="샘플 문서를 복원할까요?" close={() => setConfirmReset(false)}>
+      <p>편집한 내용과 추가한 출처, 실행 취소 기록이 사라집니다.</p>
+      <div className="ue-modal-action">
+        <button className="ue-btn" onClick={() => setConfirmReset(false)}>취소</button>
+        <button className="ue-btn ue-btn-primary" onClick={reset}>복원</button>
+      </div>
+    </Dialog>}
+  </main>
+}
+
+export default function App() {
+  const [help, setHelp] = useState(false)
+  const [instance, setInstance] = useState(0)
+  return <>
+    <header className="topbar">
+      <div className="wrap flex items-center justify-between">
+        <div className="brand flex items-center gap-3">
+          <span className="logo"><ClipboardDocumentCheckIcon /></span>
+          출처 검수<small>alggtta-ed 플러그인</small>
+        </div>
+        <nav className="flex items-center gap-2">
+          <button className="ue-btn ue-btn-ghost ue-btn-sm" aria-label="사용 방법" onClick={() => setHelp(true)}>
+            <BookOpenIcon /><span>사용 방법</span>
+          </button>
+          <a className="ue-btn ue-btn-ghost ue-btn-sm" aria-label="시연 영상" href="./video.html" target="_blank" rel="noreferrer">
+            <PlayCircleIcon /><span>시연 영상</span>
+          </a>
+          <a className="ue-btn ue-btn-sm repo" aria-label="GitHub" href="https://github.com/hjkwon-github/alggtta-source-review" target="_blank" rel="noreferrer">
+            <CodeBracketIcon /><span>GitHub</span><ArrowTopRightOnSquareIcon />
+          </a>
+        </nav>
+      </div>
+    </header>
+    <Workspace key={instance} reset={() => setInstance(i => i + 1)} />
+    {help && <Help close={() => setHelp(false)} />}
+  </>
+}
