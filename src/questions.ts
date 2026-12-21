@@ -1,10 +1,124 @@
-export const SLUGS = {
-  automatic: 'home-coffee-machines-best-fully-automatic',
-  drip: 'home-coffee-machines-best-drip-filter',
-  espresso: 'espresso-machines-home-baristas-ko',
-} as const
+// Only the topics listed here can be fetched, never arbitrary text from a draft.
+const measurements = [
+  {
+    key: 'products-home-coffee-machines', name: '커피머신', title: '커피머신',
+    terms: ['커피', '드립', '전자동', '에스프레소', '홈카페', '커피메이커', 'coffee'],
+    questions: [
+      { id: 'automatic', slug: 'home-coffee-machines-best-fully-automatic', label: '전자동', terms: ['전자동', '자동 세척'] },
+      { id: 'drip', slug: 'home-coffee-machines-best-drip-filter', label: '드립', terms: ['드립', '종이 필터'] },
+      { id: 'espresso', slug: 'espresso-machines-home-baristas-ko', label: '에스프레소', terms: ['에스프레소', '반자동'] },
+    ],
+  },
+  {
+    key: 'products-electronics-computers', name: '컴퓨터 및 노트북', title: '노트북',
+    terms: ['노트북', '랩탑', '맥북', '갤럭시북', 'LG 그램', 'laptop', 'macbook', '컴퓨터'],
+    questions: [
+      { id: 'studentLaptop', slug: 'electronics-computers-best-general', label: '대학생용',
+        terms: ['대학생', '대학용', '새내기', '과제용', '강의용', '학생용', '캠퍼스'] },
+      { id: 'gamingLaptop', slug: 'electronics-computers-best-general-2', label: '게이밍',
+        terms: ['게이밍', '게임용', '게임 노트북', '고사양 게임', 'gaming'] },
+    ],
+  },
+  {
+    key: 'products-electronics-audio', name: '오디오 및 헤드폰', title: '무선 이어폰',
+    terms: ['무선 이어폰', '블루투스 이어폰', '이어버드', '이어폰', '에어팟', '갤럭시 버즈', 'earbuds', 'airpods', '헤드폰', '헤드셋', '노이즈 캔슬링'],
+    questions: [
+      { id: 'wireless', slug: 'electronics-audio-best-general', label: '무선 이어폰',
+        terms: ['무선', '블루투스', '이어버드', 'wireless', 'bluetooth'] },
+      { id: 'anc', slug: 'electronics-audio-best-general-3', label: '노이즈 캔슬링',
+        terms: ['노이즈 캔슬링', '노이즈캔슬링', '노캔', '소음 차단', '소음 제거', 'ANC', 'noise cancelling'] },
+    ],
+  },
+  {
+    key: 'products-home-vacuums', name: '청소기 및 로봇청소기', title: '청소기',
+    terms: ['청소기', '로봇청소기', '무선청소기', '로보락', 'robot vacuum', 'vacuum cleaner'],
+    questions: [
+      { id: 'robot', slug: 'home-vacuums-best-robot-vacuum', label: '로봇청소기',
+        terms: ['로봇', '물걸레', '올인원', '로보락', 'robot vacuum'] },
+      { id: 'cordless', slug: 'home-vacuums-best-cordless-stick', label: '무선청소기',
+        terms: ['무선', '흡입력', '스틱형', '스틱 청소기', 'cordless'] },
+    ],
+  },
+  {
+    key: 'products-electronics-phones', name: '스마트폰 및 태블릿', title: '스마트폰',
+    terms: ['스마트폰', '휴대폰', '핸드폰', '아이폰', '갤럭시 S', '갤럭시 A', 'smartphone', 'iphone'],
+    questions: [
+      { id: 'budget', slug: 'electronics-phones-best-general-2', label: '가성비',
+        terms: ['가성비', '보급형', '중저가', '실속형', '저렴', '저가폰', 'budget'] },
+      { id: 'camera', slug: 'electronics-phones-best-general-3', label: '카메라',
+        terms: ['카메라', '사진', '촬영', '야간 모드', '줌 성능', '카메라폰', 'camera'] },
+    ],
+  },
+  {
+    key: 'products-sports-running', name: '러닝화 및 러닝 장비', title: '러닝화',
+    terms: ['러닝화', '런닝화', '마라톤화', '조깅화', '카본화', '달리기 신발', 'running shoes'],
+    questions: [
+      { id: 'running', slug: 'running-shoes-beginners-ko', label: '입문자용',
+        terms: ['입문', '초보', '러닝 시작', '처음', '첫 러닝화', '초심자', 'beginner'] },
+      { id: 'marathon', slug: 'sports-running-best-general-2', label: '마라톤용',
+        terms: ['마라톤', '카본', '대회용', '레이싱', '기록용', '레이스용', 'marathon', 'carbon'] },
+    ],
+  },
+  {
+    key: 'services-travel-booking', name: '여행사 및 예약 플랫폼', title: '여행 예약',
+    terms: ['여행 예약', '여행 플랫폼', '숙소 예약', '숙박 예약', '호텔 예약', '숙박 앱', '호텔 앱', '항공권', '비행기표', '여행 앱', '호텔 비교', 'flight booking', 'hotel booking', '숙소', '호텔', '숙박'],
+    questions: [
+      { id: 'lodging', slug: 'travel-booking-best-general', label: '숙소 예약',
+        terms: ['숙박', '숙소', '호텔', '펜션', '호텔 앱', '숙박 앱', 'hotel'] },
+      { id: 'flight', slug: 'travel-booking-transactional-general', label: '항공권',
+        terms: ['항공권', '비행기표', '비행기 티켓', '항공 티켓', '최저가 항공', '항공료', 'flight'] },
+    ],
+  },
+  {
+    key: 'software-ai-assistants', name: 'AI 어시스턴트 및 챗봇', title: 'AI 챗봇',
+    terms: ['AI 챗봇', '챗봇', 'AI 어시스턴트', '생성형 AI', 'AI 비서', 'AI 도구', '대화형 AI', 'chatbot', 'chatgpt', '챗GPT', '챗지피티', '클로드', '제미나이', 'claude', 'gemini'],
+    questions: [
+      { id: 'freeChat', slug: 'ai-assistants-best-general-2', label: '무료 챗봇',
+        terms: ['무료', '공짜', '무과금', '프리 티어', '구독 없이', '비용 없이', 'free'] },
+      { id: 'research', slug: 'ai-chatbots-research-writing-ko', label: '리서치와 글쓰기',
+        terms: ['리서치', '조사', '자료 검색', '글쓰기', '초안 작성', '보고서 작성', '작문', 'research', 'writing'] },
+    ],
+  },
+  {
+    key: 'software-education-languages', name: '언어 학습 앱', title: '외국어 학습',
+    terms: ['언어 학습 앱', '외국어 앱', '영어 학습 앱', '영어 공부 앱', '영어 앱', '영어 회화 앱', '영어회화', '회화 앱', '토익 앱', '토익 공부', '듀오링고', 'language learning', '외국어 학습', '어학 앱', '영어 공부', '토익', 'toeic'],
+    questions: [
+      { id: 'speaking', slug: 'language-learning-apps-conversation-practice-ko', label: '회화 연습',
+        terms: ['회화', '말하기', '스피킹', '대화 연습', '회화 연습', 'speaking', 'conversation'] },
+      { id: 'toeic', slug: 'education-languages-best-general', label: '토익 공부',
+        terms: ['토익', 'TOEIC', '토익 점수', '토익 준비', '토익 시험'] },
+    ],
+  },
+] as const
 
-export type Topic = keyof typeof SLUGS
+type Definition = typeof measurements[number]['questions'][number]
+export type Topic = Definition['id']
+export interface Category {
+  key: string
+  name: string
+  title: string
+  terms: readonly string[]
+  topics: readonly Topic[]
+}
+
+const definitions: Definition[] = []
+export const CATEGORIES: readonly Category[] = measurements.map(({ questions, ...category }) => {
+  definitions.push(...questions)
+  return { ...category, topics: questions.map(q => q.id) }
+})
+export const COFFEE = CATEGORIES[0]
+
+export function snapshotPath(category: Category) {
+  return category.key === COFFEE.key ? 'comparison.json' : 'topics/' + category.key + '.json'
+}
+
+function dictionary<T>(value: (q: Definition) => T) {
+  return Object.fromEntries(definitions.map(q => [q.id, value(q)])) as Record<Topic, T>
+}
+export const SLUGS = dictionary(q => q.slug)
+export const TOPIC_LABELS = dictionary(q => q.label)
+export const TOPIC_TERMS = dictionary(q => q.terms)
+
 export type Reference = { domain: string, title: string, url: string, models: string[] }
 
 export interface Question {

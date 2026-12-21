@@ -3,16 +3,17 @@ import tailwindcss from '@tailwindcss/vite'
 import { defineConfig, loadEnv } from 'vite'
 import { GenRankError, getComparison } from "./server/genrank.ts"
 import { sample } from "./src/sample.ts"
+import { CATEGORIES, COFFEE, snapshotPath, type Category } from './src/questions.ts'
 import { validateComparison } from './src/data.ts'
 
 // Local SDK demo reads the same processed snapshot as the public site.
 // No credentials, draft text, or client-supplied query parameters are forwarded.
-async function publishedComparison() {
-  const response = await fetch('https://hjkwon-github.github.io/alggtta-source-review/comparison.json', {
+async function publishedComparison(category: Category) {
+  const response = await fetch('https://hjkwon-github.github.io/alggtta-source-review/' + snapshotPath(category), {
     redirect: 'error', signal: AbortSignal.timeout(10_000),
   })
   if (!response.ok) throw new GenRankError(502, '배포된 측정 자료를 읽을 수 없습니다.')
-  const data = validateComparison(await response.json())
+  const data = validateComparison(await response.json(), category)
   if (data.mode !== 'api') throw new GenRankError(503, '공개 데모에 API 측정 자료가 없습니다.')
   return data
 }
@@ -29,7 +30,7 @@ export default defineConfig(({ mode }) => {
     plugins: [react(), tailwindcss(), {
       name: 'local-comparison',
       configureServer(server) {
-        server.middlewares.use('/comparison.json', async (req, res) => {
+        for (const category of CATEGORIES) server.middlewares.use('/' + snapshotPath(category), async (req, res) => {
           res.setHeader('Content-Type', 'application/json; charset=utf-8')
           res.setHeader('Cache-Control', 'no-store')
           if (req.method !== 'GET') {
@@ -37,7 +38,9 @@ export default defineConfig(({ mode }) => {
             return res.end()
           }
           try {
-            const data = mode === 'published' ? await publishedComparison() : key ? await getComparison(key) : sample
+            const data = mode === 'published' ? await publishedComparison(category)
+              : key ? await getComparison(key, category)
+              : category === COFFEE ? sample : await publishedComparison(category)
             res.end(JSON.stringify(data))
           } catch (error) {
             const known = error instanceof GenRankError

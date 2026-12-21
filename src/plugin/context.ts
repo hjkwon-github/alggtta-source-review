@@ -1,4 +1,4 @@
-import type { Question, Topic } from '../questions.ts'
+import { COFFEE, TOPIC_TERMS, type Question, type Topic } from '../questions.ts'
 
 export interface ContextMatch {
   topic: Topic
@@ -6,7 +6,7 @@ export interface ContextMatch {
   chart: 'links' | 'matrix' | 'mentions' | 'history'
 }
 
-const defaults = { automatic: 'matrix', drip: 'mentions', espresso: 'history' } as const
+const defaults: Partial<Record<Topic, ContextMatch['chart']>> = { automatic: 'matrix', drip: 'mentions', espresso: 'history' } as const
 
 // Use the last intent as the user adds words. For an equal end position,
 // prefer a phrase such as "교차 인용" to the shorter "인용".
@@ -17,7 +17,7 @@ const intents: [ContextMatch['chart'], RegExp][] = [
   ['mentions', /제품\s*비교|브랜드|언급|\b(?:brands?|mentions?|compare products|product comparison)\b/g],
 ]
 
-function chartIntent(text: string): ContextMatch['chart'] | undefined {
+export function chartIntent(text: string): ContextMatch['chart'] | undefined {
   let end = 0
   let intent: ContextMatch['chart'] | undefined
   for (const [chart, pattern] of intents) {
@@ -82,18 +82,19 @@ export function resolveContext(input: string, questions: readonly Question[]): R
   const text = input.normalize('NFKC').toLowerCase()
     .replace(/\[[^\[\]\n]+·\s*\d{4}-\d{2}-\d{2}\]/g, ' ').trim()
   const none = { match: null, related: [] }
-  if (!text || !questions.length ||
-      /캡슐|드립\s*백|세탁기|면도기|변속기|드립\s*농담|\b(?:capsules?|coffee pods?|drip bags?)\b/.test(text)) return none
+  if (!text || !questions.length) return none
+  const isCoffee = COFFEE.topics.includes(questions[0].topic)
+  if (isCoffee && /캡슐|드립\s*백|세탁기|면도기|변속기|드립\s*농담|\b(?:capsules?|coffee pods?|drip bags?)\b/.test(text)) return none
 
   const intent = chartIntent(text)
   const candidates: (ContextMatch & { priority: number })[] = []
-  function add(topic: Topic, priority: number, terms: string[], chart: ContextMatch['chart'] = defaults[topic]) {
+  function add(topic: Topic, priority: number, terms: string[], chart: ContextMatch['chart'] = defaults[topic] ?? 'links') {
     if (terms.length) candidates.push({ topic, terms, priority, chart: intent ?? chart })
   }
 
   const coffee = termsIn(text, /커피\s*머신|커피\s*메이커|\bcoffee (?:machine|maker)\b/)
   const cleaning = termsIn(text, /청소|세척|\bclean(?:ing)?\b/)
-  if (coffee.length && cleaning.length) add('automatic', 1, [...coffee, ...cleaning], 'links')
+  if (isCoffee && coffee.length && cleaning.length) add('automatic', 1, [...coffee, ...cleaning], 'links')
 
   let product = false
   for (const question of questions) {
@@ -106,27 +107,39 @@ export function resolveContext(input: string, questions: readonly Question[]): R
     else if (model) add(question.topic, code ? 5 : 4, [model], 'mentions')
   }
 
-  // Generic words like "filter", "cleaning", and "grinder" need a second clue.
-  const automatic = termsIn(text, /자동\s*세척|\bself[- ]cleaning\b/, /추출기|\bbrew group\b/, /우유통|\bmilk (?:tank|carafe)\b/)
-  const drip = termsIn(text, /종이\s*필터|\bpaper filters?\b/, /주전자|\bcarafe\b/, /보온|\bkeep warm\b/)
-  const espresso = termsIn(text, /분쇄도|\bgrind size\b/, /추출\s*시간|\bextraction time\b/, /그라인더|\bgrinder\b/)
-  if (automatic.length > 1 || coffee.length) add('automatic', 3, automatic)
-  if ((drip.length > 1 || coffee.length) && /종이\s*필터|\bpaper filters?\b/.test(text)) add('drip', 3, drip)
-  if (espresso.length > 1) add('espresso', 3, espresso)
-
-  const machine = /커피|머신|원두|바리스타|에스프레소|추출|우유통|필터|핸드\s*드립|드리퍼|포터필터|\b(?:coffee|espresso|barista|portafilter|bean[- ]to[- ]cup|pour[- ]over)\b/
-  if (machine.test(text) || product || shortQuery(text)) {
-    add('automatic', 6, termsIn(text, /전자동|완전\s*자동|(?<![가-힣])자동\s*커피|(?<!semi[- ])\bautomatic coffee|\b(?:fully[- ]automatic|bean[- ]to[- ]cup)\b/))
-    add('drip', 6, termsIn(text, /(?<![가-힣])(?:핸드\s*)?드립|드리퍼|필터\s*커피|\b(?:drip|filter coffee|pour[- ]over)\b/))
-    add('espresso', 6, termsIn(text, /반자동|에스프레소|포터필터|홈\s*바리스타|\b(?:semi[- ]?automatic|espresso|portafilter|home barista)\b/))
+  if (!isCoffee) {
+    const compact = text.replace(/\s/g, '')
+    for (const { topic } of questions) {
+      const hits = TOPIC_TERMS[topic].filter(term => compact.includes(term.toLowerCase().replace(/\s/g, '')))
+      if (!hits.length) continue
+      // A specific qualifier like '노이즈 캔슬링' overrides the broad '무선' keyword.
+      add(topic, topic === 'wireless' ? 1 : 6, hits, 'mentions')
+    }
   }
-  if (/^에스프(?:레)?$/.test(text)) add('espresso', 6, [text])
-  if (/^핸드\s*드$/.test(text)) add('drip', 6, [text])
+
+  if (isCoffee) {
+    // Generic words like "filter", "cleaning", and "grinder" need a second clue.
+    const automatic = termsIn(text, /자동\s*세척|\bself[- ]cleaning\b/, /추출기|\bbrew group\b/, /우유통|\bmilk (?:tank|carafe)\b/)
+    const drip = termsIn(text, /종이\s*필터|\bpaper filters?\b/, /주전자|\bcarafe\b/, /보온|\bkeep warm\b/)
+    const espresso = termsIn(text, /분쇄도|\bgrind size\b/, /추출\s*시간|\bextraction time\b/, /그라인더|\bgrinder\b/)
+    if (automatic.length > 1 || coffee.length) add('automatic', 3, automatic)
+    if ((drip.length > 1 || coffee.length) && /종이\s*필터|\bpaper filters?\b/.test(text)) add('drip', 3, drip)
+    if (espresso.length > 1) add('espresso', 3, espresso)
+
+    const machine = /커피|머신|원두|바리스타|에스프레소|추출|우유통|필터|핸드\s*드립|드리퍼|포터필터|\b(?:coffee|espresso|barista|portafilter|bean[- ]to[- ]cup|pour[- ]over)\b/
+    if (machine.test(text) || product || shortQuery(text)) {
+      add('automatic', 6, termsIn(text, /전자동|완전\s*자동|(?<![가-힣])자동\s*커피|(?<!semi[- ])\bautomatic coffee|\b(?:fully[- ]automatic|bean[- ]to[- ]cup)\b/))
+      add('drip', 6, termsIn(text, /(?<![가-힣])(?:핸드\s*)?드립|드리퍼|필터\s*커피|\b(?:drip|filter coffee|pour[- ]over)\b/))
+      add('espresso', 6, termsIn(text, /반자동|에스프레소|포터필터|홈\s*바리스타|\b(?:semi[- ]?automatic|espresso|portafilter|home barista)\b/))
+    }
+    if (/^에스프(?:레)?$/.test(text)) add('espresso', 6, [text])
+    if (/^핸드\s*드$/.test(text)) add('drip', 6, [text])
+  }
 
   const available = questions.map(q => q.topic)
   const [best] = candidates.sort((a, b) => b.priority - a.priority)
   if (!best) {
-    const broad = coffee.length || /^(?:가정용\s*)?(?:커피|홈카페|coffee)(?:\s*(?:추천|제품|비교|머|순위|출처|추이|인용|머신))*[.?!]?$/.test(text)
+    const broad = !isCoffee || coffee.length || /^(?:가정용\s*)?(?:커피|홈카페|coffee)(?:\s*(?:추천|제품|비교|머|순위|출처|추이|인용|머신))*[.?!]?$/.test(text)
     return broad ? { match: null, related: available } : none
   }
   const tied = new Set(candidates.filter(c => c.priority === best.priority).map(c => c.topic))

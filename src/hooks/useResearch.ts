@@ -2,16 +2,14 @@ import type { Editor, EditorEvents } from '@tiptap/core'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { Comparison } from '../data'
 import { resolveContext, type ContextMatch } from '../plugin/context'
-import type { Question, Topic } from '../questions'
+import { TOPIC_LABELS, type Question, type Topic } from '../questions'
 
 export type Chart = ContextMatch['chart']
 export const chartLabels: Record<Chart, string> = {
   links: '인용 수', matrix: '교차 인용', mentions: '제품 비교', history: '주간 추이',
 }
 
-export const topicLabels: Record<Topic, string> = {
-  automatic: '전자동', drip: '드립', espresso: '에스프레소',
-}
+export const topicLabels = TOPIC_LABELS
 
 function available(q: Question) {
   return {

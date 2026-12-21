@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import { CATEGORY_KEY, safeUrl } from '../src/data'
 import { sample } from '../src/sample'
-import { SLUGS } from '../src/questions'
+import { COFFEE, SLUGS } from '../src/questions'
 import { createGenRankClient, GenRankError } from './genrank'
 
 const older = '2026-12-13'
@@ -69,9 +69,9 @@ test('two latest distinct completed weeks, domain counts and article dates, incl
     '/api/v2/runs?language=ko&scope=national&weeks=26',
     ...[older, newer].map(w =>
       `/api/v2/categories/${CATEGORY_KEY}/citations?language=ko&week=${w}&limit=50&urls=3`),
-    ...Object.values(SLUGS).flatMap(slug => [
-      `/api/v2/questions/${slug}/results?language=ko&week=${newer}`,
-      `/api/v2/questions/${slug}/history?language=ko&weeks=5`,
+    ...COFFEE.topics.flatMap(topic => [
+      `/api/v2/questions/${SLUGS[topic]}/results?language=ko&week=${newer}`,
+      `/api/v2/questions/${SLUGS[topic]}/history?language=ko&weeks=5`,
     ]),
   ])
   assert.equal(data.mode, 'api')

@@ -1,5 +1,5 @@
 import { safeUrl } from '../src/data.ts'
-import { SLUGS, type Question, type Reference, type Topic } from '../src/questions.ts'
+import { COFFEE, SLUGS, type Category, type Question, type Reference, type Topic } from '../src/questions.ts'
 
 type Row = Record<string, unknown>
 const record = (x: unknown): x is Row => x !== null && typeof x === 'object' && !Array.isArray(x)
@@ -10,10 +10,15 @@ function weeksEnding(week: string) {
   return [3, 2, 1, 0].map(offset => new Date(Date.parse(week) - offset * 7 * 86_400_000).toISOString().slice(0, 10))
 }
 
-function matches(value: unknown, topic: Topic): value is Row & { question: Row } {
-  return record(value) && record(value.meta) && value.meta.language === 'ko' &&
-    value.meta.scope === 'national' && record(value.question) && value.question.slug === SLUGS[topic] &&
-    value.question.region_id == null
+function matches(value: unknown, topic: Topic, expected: Category): value is Row & { question: Row } {
+  if (!record(value) || !record(value.meta) || value.meta.language !== 'ko' ||
+      value.meta.scope !== 'national' || !record(value.question)) return false
+  const { slug, region_id, categories, category } = value.question
+  return expected.topics.includes(topic) && slug === SLUGS[topic] && region_id == null &&
+    // History only guarantees a slug. Results can belong to several categories.
+    (categories === undefined || (Array.isArray(categories) && categories.every(text) &&
+      categories.includes(expected.key))) &&
+    (category === undefined || (record(category) ? category.key : category) === expected.key)
 }
 
 function entityNames(rows: unknown) {
@@ -124,8 +129,8 @@ function rankedProducts(entities: unknown): string[] | undefined {
 }
 
 /** Project explicit fields only. Raw answers never enter the snapshot or cache. */
-export function readQuestion(data: unknown, topic: Topic, week: string) {
-  if (!matches(data, topic) || data.week_start !== week || !text(data.question.text) ||
+export function readQuestion(data: unknown, topic: Topic, week: string, category = COFFEE) {
+  if (!matches(data, topic, category) || data.week_start !== week || !text(data.question.text) ||
       !Array.isArray(data.models) || !Array.isArray(data.responses)) return null
   const models = new Map<string, string>()
   for (const model of data.models) {
@@ -155,7 +160,8 @@ export function readQuestion(data: unknown, topic: Topic, week: string) {
       if (!addCitation(sites, citation, service)) excluded = true
     }
   }
-  if (!sites.size) return null
+  // A valid edition with no usable links is distinct from a malformed response.
+  if (!sites.size) return undefined
   const services = [...models].map(([id, name]) => responses.get(id) ?? { name, links: null })
   const mentions = fourWeekMentions(data, week, models)
   const sources = representatives(sites)
@@ -173,8 +179,8 @@ export function readQuestion(data: unknown, topic: Topic, week: string) {
 
 type ModelPoints = Map<string, boolean>
 
-export function readHistory(data: unknown, topic: Topic, week: string) {
-  if (!matches(data, topic) || !Array.isArray(data.points)) return null
+export function readHistory(data: unknown, topic: Topic, week: string, category = COFFEE) {
+  if (!matches(data, topic, category) || !Array.isArray(data.points)) return null
   const weeks = weeksEnding(week)
   const names = entityNames(data.entities)
   const matrix = new Map<string, Map<string, ModelPoints>>()

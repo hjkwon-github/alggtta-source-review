@@ -1,7 +1,11 @@
-import { SLUGS, type Question } from './questions.ts'
+import { COFFEE, SLUGS, type Category, type Question } from './questions.ts'
 
-export const CATEGORY_KEY = 'products-home-coffee-machines'
-export const CATEGORY_URL = `https://www.genrank.com/ko-kr/c/${CATEGORY_KEY}`
+export function categoryUrl(category: Category) {
+  return `https://www.genrank.com/ko-kr/c/${category.key}`
+}
+
+export const CATEGORY_KEY = COFFEE.key
+export const CATEGORY_URL = categoryUrl(COFFEE)
 
 export interface Source {
   domain: string
@@ -111,14 +115,15 @@ function validQuestion(q: Question, week: string, mode: Comparison['mode']): boo
 }
 
 /** Validate the entire snapshot before React renders any source or enables selection. */
-export function validateComparison(input: unknown): Comparison {
+export function validateComparison(input: unknown, expected: Category = COFFEE): Comparison {
   const value = input as Partial<Comparison> | null
   if (!value || !Array.isArray(value.sources) || !value.sources.length) {
     throw Error('검수할 수 있는 원문이 없습니다.')
   }
   const { mode, sourceUrl, category, previousWeek, currentWeek, fetchedAt, warnings, sources } = value
   const domains = new Set<string>()
-  if (sourceUrl !== CATEGORY_URL || category !== '커피머신' || (mode !== 'sample' && mode !== 'api') ||
+  if (sourceUrl !== categoryUrl(expected) || category !== expected.name ||
+      (mode === 'sample' && expected.key !== COFFEE.key) || (mode !== 'sample' && mode !== 'api') ||
       !isWeek(previousWeek) || !isWeek(currentWeek) || currentWeek <= previousWeek ||
       typeof fetchedAt !== 'string' || !/^\d{4}-\d{2}-\d{2}(T.*Z)?$/.test(fetchedAt) ||
       !Number.isFinite(Date.parse(fetchedAt)) || !new Date(fetchedAt).toISOString().startsWith(fetchedAt.slice(0, 10)) ||
@@ -133,7 +138,7 @@ export function validateComparison(input: unknown): Comparison {
   }
   const { questions } = value
   if (questions !== undefined && (!Array.isArray(questions) ||
-      questions.some(q => !validQuestion(q, currentWeek, mode)) ||
+      questions.some(q => !validQuestion(q, currentWeek, mode) || !expected.topics.includes(q.topic)) ||
       new Set(questions.map(q => q.topic)).size !== questions.length)) {
     throw Error('질문별 인용 자료와 측정 주를 확인할 수 없습니다.')
   }

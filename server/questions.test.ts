@@ -189,3 +189,15 @@ test('question outages are isolated, history failure preserves source rows and s
   await load()
   assert.equal(calls.length, 10)
 })
+
+test('question results and history reject mismatched category metadata', () => {
+  for (const details of [
+    { category: 'other' }, { category: { key: 'other' } }, { categories: ['other'] }, { categories: 'invalid' },
+  ]) {
+    const local = { ...question(SLUGS.drip), ...details }
+    assert.equal(readQuestion({ ...payload(), question: local }, 'drip', week), null)
+    assert.equal(readHistory({ ...history(), question: local }, 'drip', week), null)
+  }
+  const multiple = { ...question(SLUGS.drip), categories: ['other', CATEGORY_KEY] }
+  assert.ok(readQuestion({ ...payload(), question: multiple }, 'drip', week))
+})
