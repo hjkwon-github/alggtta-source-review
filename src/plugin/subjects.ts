@@ -1,3 +1,4 @@
+import { tasteMatch } from './coffeeTaste.ts'
 import { CATEGORIES, COFFEE, TOPIC_LABELS, TOPIC_TERMS, type Category } from '../questions.ts'
 
 const compact = (value: string) => value.normalize('NFKC').toLowerCase().replace(/\s/g, '')
@@ -16,6 +17,7 @@ export function detectCategory(value: string): Category | undefined {
     return text.includes(name)
   }))
   if (matches.length === 1) return matches[0].category
+  if (!matches.length && tasteMatch(text)) return COFFEE
 }
 
 export function searchCategories(value: string): Category[] {

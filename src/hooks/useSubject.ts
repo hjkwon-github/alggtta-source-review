@@ -8,8 +8,16 @@ interface Selection {
   hint: string
 }
 
-export function useSubject(sample: boolean, paragraph: string, firstParagraph: string) {
-  const [title, setTitle] = useState('')
+interface SubjectContext {
+  sample: boolean
+  initialTitle: string
+  paragraph: string
+  firstParagraph: string
+  firstHeading?: boolean
+}
+
+export function useSubject({ sample, paragraph, firstParagraph, firstHeading, initialTitle }: SubjectContext) {
+  const [title, setTitle] = useState(initialTitle)
   const [choice, setChoice] = useState<Selection>()
   const [changing, setChanging] = useState(false)
   const [query, setQuery] = useState('')
@@ -32,6 +40,7 @@ export function useSubject(sample: boolean, paragraph: string, firstParagraph: s
   }
   return {
     sample, title, setTitle, category, label, picking, changing,
+    tasteTitle: title.trim() || (firstHeading || /^#{1,6}\s/.test(firstParagraph) ? firstParagraph : ''),
     automatic: !sample && !choice && !!category,
     query, setQuery, results, choose, cancel, change: () => setChanging(!!label),
     autoDetect() { setChoice(undefined); cancel() },

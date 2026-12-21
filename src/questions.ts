@@ -2,7 +2,7 @@
 const measurements = [
   {
     key: 'products-home-coffee-machines', name: '커피머신', title: '커피머신',
-    terms: ['커피', '드립', '전자동', '에스프레소', '홈카페', '커피메이커', 'coffee'],
+    terms: ['커피', '드립', '전자동', '에스프레소', '홈카페', '커피메이커', '필터 커피', '모카포트', '모카팟', '나폴리식 포트', '핸드드립', 'espresso', 'coffee'],
     questions: [
       { id: 'automatic', slug: 'home-coffee-machines-best-fully-automatic', label: '전자동', terms: ['전자동', '자동 세척'] },
       { id: 'drip', slug: 'home-coffee-machines-best-drip-filter', label: '드립', terms: ['드립', '종이 필터'] },

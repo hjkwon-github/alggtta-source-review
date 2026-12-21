@@ -1,10 +1,11 @@
 import { ArrowDownIcon, ArrowRightIcon, ArrowTopRightOnSquareIcon, CalendarDaysIcon, CheckCircleIcon,
   ChartBarIcon, ClipboardDocumentCheckIcon, InformationCircleIcon, SparklesIcon, XMarkIcon } from '@heroicons/react/24/outline'
-import { sourceId, type Candidate, type Review, type Filter } from '../hooks/useReview'
+import { sourceId, type Review, type Filter } from '../hooks/useReview'
 import { topicLabels } from '../hooks/useResearch'
 import { formatSource } from '../plugin/document'
 import type { Source } from '../data'
 import { SLUGS, type Reference } from '../questions'
+import { TasteComparison } from './TasteComparison'
 import { AnswerComparison } from './AnswerComparison'
 import { ResearchCharts } from './ResearchCharts'
 import { CustomSubject, SubjectBar, SubjectPicker } from './SubjectPicker'
@@ -17,7 +18,7 @@ function labelFor(kind: Filter, sample: boolean) {
   }[kind]
 }
 
-type Article = Source | (Reference & Pick<Candidate, 'week'>)
+type Article = Source | (Reference & { week: string })
 
 function SourceRow({ source, review }: { source: Article, review: Review }) {
   const { url, domain, title } = source
@@ -74,7 +75,7 @@ function RelatedQuestions({ review }: { review: Review }) {
       </div>
       <h3 aria-live="polite">{review.subject.sample && research.summary.length === 3
         ? '커피머신 세 가지 방식 비교' : '관련 질문 ' + research.summary.length + '개'}</h3>
-      <p>{review.subject.sample ? '본문의 문단을 누르거나 아래 질문을 선택해 보세요.' : '질문을 선택하거나 문단에 비교할 대상을 입력하세요.'}</p>
+      <p>{research.taste ? 'GenRank의 머신 추천 질문입니다. 맛 평가 수치는 문단 분석에서 볼 수 있습니다.' : review.subject.sample ? '본문의 문단을 누르거나 아래 질문을 선택해 보세요.' : '질문을 선택하거나 문단에 비교할 대상을 입력하세요.'}</p>
     </div>
     <figure aria-label="질문별 인용 링크 수">
       <figcaption>AI 답변에 포함된 인용 링크 수</figcaption>
@@ -125,6 +126,7 @@ function ContextResults({ review }: { review: Review }) {
           {match.terms.slice(0, 3).map(term => <span key={term} className="ue-badge ue-badge-sm">{term}</span>)}
         </div>}
     </div>
+    {review.research.panel === 'answers' && review.research.taste && <p className="taste-disclaimer">GenRank의 머신 추천 질문입니다. 맛 평가 수치는 문단 분석에서 볼 수 있습니다.</p>}
     {review.research.panel === 'answers'
       ? <AnswerComparison question={question} review={review} />
       : <ResearchCharts question={question} research={review.research} />}
@@ -193,13 +195,13 @@ function Results({ review }: { review: Review }) {
 function Preview({ review }: { review: Review }) {
   const close = () => review.setPreview(false)
   return <Dialog title="반영 전 미리보기" close={close}>
-    <p>선택한 문단 끝에 링크와 측정 주를 추가합니다.</p>
+    <p>{review.chosen.some(s => 'year' in s) ? '문단 끝에 논문의 저자와 발행연도를 남기고, 측정 자료에는 측정 주를 표시합니다.' : '선택한 문단 끝에 링크와 측정 주를 추가합니다.'}</p>
     <div className="excerpt">{review.target?.text}
       {review.approved.map(source => <strong key={JSON.stringify(source)}> {formatSource(source)}</strong>)}
     </div>
     <ul className="approved">{review.chosen.map(source => <li key={sourceId(source)}>
       <a href={source.url} target="_blank" rel="noreferrer">{source.title} <ArrowTopRightOnSquareIcon /></a>
-      <div className="domain">{source.domain} · {source.week} 측정 주</div>
+      <div className="domain">{source.domain} · {'year' in source ? source.year + '년 발행' : source.week + ' 측정 주'}</div>
     </li>)}</ul>
     {!review.canApply && <p role="alert">편집 상태나 문단이 바뀌었습니다. 검수 목록으로 돌아가 문단을 다시 선택해 주세요.</p>}
     <div className="ue-modal-action">
@@ -226,6 +228,7 @@ export function ReviewPanel({ review }: { review: Review }) {
 function MeasuredReview({ review }: { review: Review }) {
   const { target, stale, locked, selected, different, error, data } = review
   const { panel, setPanel, sources, showSources, service, focusService } = review.research
+  const taste = panel === 'context' && review.research.taste
   const outdated = data?.mode === 'api' && Date.now() - Date.parse(data.fetchedAt) > 48 * 3_600_000
   return <>
     <div className="panel-heading flex items-center justify-between">
@@ -237,14 +240,15 @@ function MeasuredReview({ review }: { review: Review }) {
       <button className="ue-btn ue-btn-sm ue-btn-square ue-btn-ghost" aria-label="검수 닫기" onClick={review.close}><XMarkIcon /></button>
     </div>
     {panel !== 'weekly' && <ParagraphTabs review={review} />}
-    {outdated && <div className="warning" role="alert">최근 자료를 확인하지 못했습니다. 마지막 저장본입니다.</div>}
-    {error ? <div className="failure"><p role="alert">{error}</p><button className="ue-btn ue-btn-sm" onClick={review.retry}>다시 시도</button></div>
+    {outdated && !taste && <div className="warning" role="alert">최근 자료를 확인하지 못했습니다. 마지막 저장본입니다.</div>}
+    {taste ? <TasteComparison key={review.research.tasteKey} review={review} match={taste} />
+      : error ? <div className="failure"><p role="alert">{error}</p><button className="ue-btn ue-btn-sm" onClick={review.retry}>다시 시도</button></div>
       : !data ? <p className="failure" role="status">두 측정 주를 확인하고 있습니다…</p>
       : panel === 'weekly' ? <Results review={review} /> : <ContextResults review={review} />}
     <div className="panel-footer">
       {selected.length > 0 && <div className="selection-list">
         {selected.map(s => <button key={sourceId(s)} disabled={locked} onClick={() => review.toggle(s)}
-          aria-label={s.title + ' 선택 해제'} title={s.title}>{s.domain}<XMarkIcon /></button>)}
+          aria-label={s.title + ' 선택 해제'} title={s.title}>{'year' in s ? s.author : s.domain}<XMarkIcon /></button>)}
       </div>}
       {review.message && <p role="alert">{review.message}</p>}
       {locked ? <div className="target-line">읽기 전용 상태에서는 문서에 반영할 수 없습니다.</div>
@@ -256,7 +260,11 @@ function MeasuredReview({ review }: { review: Review }) {
           {(stale || !target || different) && <button className="ue-btn ue-btn-sm" data-testid="retarget"
             onClick={review.retarget}>문단 다시 선택</button>}
         </div>}
-      {panel !== 'weekly' && !selected.length && data && !review.research.question ?
+      {taste && !selected.length ?
+        <button className="ue-btn ue-btn-block review-jump" onClick={showSources}>
+          연구 원문 확인하기 <ArrowDownIcon />
+        </button>
+        : panel !== 'weekly' && !selected.length && data && !review.research.question ?
         <button className="ue-btn ue-btn-block review-jump" onClick={() => setPanel('weekly')}>
           주간 출처 변화 보기 <ArrowRightIcon />
         </button>

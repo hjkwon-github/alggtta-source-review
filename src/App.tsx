@@ -1,6 +1,7 @@
 import { lazy, Suspense, useState } from 'react'
 import { ArrowLeftIcon, ArrowDownIcon, PlusIcon, ChartBarIcon, ArrowPathIcon, ArrowTopRightOnSquareIcon, BookOpenIcon, CheckCircleIcon, ClipboardDocumentCheckIcon,
   CodeBracketIcon, DocumentTextIcon, EyeIcon, LockClosedIcon, PencilSquareIcon, PlayCircleIcon } from '@heroicons/react/24/outline'
+import { article, type tasteExample } from './article'
 import { DeviceDialog } from './components/DeviceDialog'
 import { Dialog } from './components/Dialog'
 import { Toolbar } from './components/Toolbar'
@@ -20,6 +21,7 @@ function Help({ close }: { close: () => void }) {
       <li>본문에서 링크를 달 문단을 누르세요. 새 줄에서 <b>/출처검수</b>를 입력하고 Enter를 누르면 바로 위 문단이 선택됩니다.</li>
       <li><b>문단 분석</b>은 현재 문단의 표현을 이 브라우저에서 찾아 연결된 GenRank 질문과 대조합니다. 새 줄에 ‘게이밍 노트북 인용 수’를 입력한 뒤 ‘추이’를 덧붙여 보세요.</li>
       <li>막대나 교차표의 AI 이름을 누르면 관련 사이트만 남습니다. 추이에서 날짜를 누르면 그 주의 수치가 나옵니다. 아래 원문은 질문에 표시된 측정 주 기준입니다.</li>
+      <li>‘드립커피와 에스프레소의 맛 차이는’처럼 두 추출 방식의 맛을 비교하면 별도 연구의 관능 평가가 열립니다. 원문을 확인하면 논문 저자와 발행연도를 인용할 수 있습니다. <a className="origin" href="?new=1&example=taste" target="_blank" rel="noreferrer">맛 비교 예시 열기</a></li>
       <li><b>AI 답변</b>은 GenRank가 측정한 서비스별 제품과 인용 수를 비교합니다. 기기 내 AI로 검수할 문장을 고르면 주제별 확인 질문이 나옵니다. 모델을 다운로드하기 전에 확인을 받습니다.</li>
       <li><b>주간 출처 변화</b>에서는 두 주의 출처를 비교합니다. ‘—’는 해당 주의 비교 목록 밖이라는 뜻입니다.</li>
       <li><b>원문</b>을 열고 내 글의 근거로 쓸 수 있는지 확인한 뒤 체크하세요. 편집자가 직접 내용을 판단해야 합니다.</li>
@@ -31,14 +33,21 @@ function Help({ close }: { close: () => void }) {
   </Dialog>
 }
 
-function Workspace({ sample, active, reset }: { sample: boolean, active: boolean, reset: () => void }) {
-  const review = useReview(sample)
+function Workspace({ sample, active, reset, example }: {
+  sample: boolean, active: boolean, reset: () => void, example?: typeof tasteExample
+}) {
+  const review = useReview(sample, example?.title)
+  const content = sample ? article : example?.content ?? '<p></p>'
   const resetLabel = sample ? '샘플 복원' : '새 문서'
   const { subject } = review
   const [confirmReset, setConfirmReset] = useState(false)
   const { editor, readOnly, locked, onReady, onOpen, research } = review
-  const { question, chart } = research
+  const { question, chart, taste } = research
+  const analysis = research.panel === 'context' && !review.different
+    ? taste ? 'taste' : question ? chart : undefined
+    : undefined
   const liveLabel = subject.picking ? '주제 선택' : !subject.category ? '자유 주제'
+    : taste ? (taste.profile ? '맛과 향 비교' : taste.focus + ' 비교')
     : review.error ? '자료 확인 필요' : !review.data ? '자료 확인 중' : question ? topicLabels[question.topic] + ' · ' + research.labels[chart]
     : research.summary.length ? '관련 질문 ' + research.summary.length + '개'
     : research.paragraphLength ? '일치하는 질문 없음' : '문단을 입력하세요'
@@ -61,7 +70,7 @@ function Workspace({ sample, active, reset }: { sample: boolean, active: boolean
     </div>
     <div className={review.open ? 'workspace' : 'workspace single'}>
       <section id={active ? 'document' : undefined} className={sample ? 'ue-card paper' : 'ue-card paper draft'}
-        data-analysis={question && research.panel === 'context' && !review.different ? chart : undefined}
+        data-analysis={analysis}
         aria-label={sample ? '샘플 문서' : '새 문서'}>
         <div className="paper-bar flex items-center justify-between">
           {editor && !editor.isDestroyed && <Toolbar editor={editor} locked={locked} />}
@@ -96,7 +105,7 @@ function Workspace({ sample, active, reset }: { sample: boolean, active: boolean
           <div className="editor">
             {sandbox && !sample && editor && !review.size && !readOnly && <div className="start-writing">본문을 입력하거나 /출처검수를 실행하세요.</div>}
             <Suspense fallback={<p>편집기를 준비하고 있습니다…</p>}>
-              <Host blank={!sample} onAIRequestV2={review.device.onAIRequestV2} onReady={onReady} onOpen={onOpen} readOnly={readOnly} />
+              <Host content={content} blank={!sample} onAIRequestV2={review.device.onAIRequestV2} onReady={onReady} onOpen={onOpen} readOnly={readOnly} />
             </Suspense>
           </div>
         </div>
@@ -149,7 +158,7 @@ export default function App() {
       </div>
     </header>
     {views.visited.sample && <Workspace key={'sample' + views.sampleId} sample active={!views.draft} reset={views.resetSample} />}
-    {views.visited.draft && <Workspace key={'draft' + views.draftId} sample={false} active={views.draft} reset={views.resetDraft} />}
+    {views.visited.draft && <Workspace key={'draft' + views.draftId} sample={false} active={views.draft} reset={views.resetDraft} example={views.draftExample} />}
     {views.confirm && <Dialog title="이전에 열어 둔 문서가 있습니다" close={views.cancel}>
       <p>새 주제로 시작하면 작성 중인 문서와 실행 취소 기록이 사라집니다. 커피머신 예시는 유지됩니다.</p>
       <div className="ue-modal-action">

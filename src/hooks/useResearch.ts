@@ -3,9 +3,10 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { Subject } from './useSubject'
 import type { Comparison } from '../data'
 import { useParagraphs } from './useParagraphs'
+import { tasteMatch } from '../plugin/coffeeTaste'
 import { chartFinding } from '../plugin/finding'
 import { chartIntent, resolveContext, type ContextMatch } from '../plugin/context'
-import { TOPIC_LABELS, type Question, type Topic } from '../questions'
+import { COFFEE, TOPIC_LABELS, type Question, type Topic } from '../questions'
 
 export type Chart = ContextMatch['chart']
 export const chartLabels: Record<Chart, string> = {
@@ -34,6 +35,15 @@ export function useResearch(editor: Editor | null, data: Comparison | undefined,
   }>()
   const [picked, setPicked] = useState<Topic>()
   const { sample, title, hint } = subject
+  const taste = subject.category === COFFEE ? tasteMatch(text, subject.tasteTitle, hint) : null
+  const tasteKey = taste ? [pos, ...taste.pair, taste.focus, taste.profile, taste.assumed, taste.basis].join('/') : ''
+  useEffect(() => {
+    if (tasteKey) {
+      setPanel('context')
+      setPicked(undefined)
+      if (scrollRef.current) scrollRef.current.scrollTop = 0
+    }
+  }, [tasteKey])
   const paragraphs = useParagraphs(editor, data?.questions, pos, subject)
   const entity = subject.category?.key.startsWith('products-') ? '제품' : '서비스'
   const labels = { ...chartLabels, mentions: entity + ' 비교' }
@@ -133,11 +143,11 @@ export function useResearch(editor: Editor | null, data: Comparison | undefined,
     section.focus({ preventScroll: true })
   }
   return {
-    paragraphs, finding, sources, sourcesRef, scrollRef, comparable, sharedProducts, showSources,
+    taste, tasteKey, paragraphs, finding, sources, sourcesRef, scrollRef, comparable, sharedProducts, showSources,
     summary, basis, entity, labels, manualTopic, pickTopic: setPicked, paragraphLength: text.trim().length,
     viewService(name: string) {
       setManual({ scope, chart: 'links', service: name })
-      setPanel('context')
+      if (!taste) setPanel('context')
       requestAnimationFrame(showSources)
     },
     panel, setPanel, question, match, chart, choices, recommended, scope,

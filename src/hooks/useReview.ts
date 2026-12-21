@@ -3,14 +3,15 @@ import type { Editor } from '@tiptap/core'
 import { useEditorState } from '@tiptap/react'
 import type { Source } from '../data'
 import { applySources, getTarget, isTargetCurrent, type ReviewTarget } from '../plugin/document'
+import type { study } from '../plugin/coffeeTaste'
 import { highlightKey } from '../plugin/highlight'
 import { useDeviceAI } from './useDeviceAI'
 import { useResearch } from './useResearch'
 import { useSubject } from './useSubject'
 import { useComparison } from './useComparison'
 
-export type Candidate = Pick<Source, 'domain' | 'title' | 'url' | 'week'>
-export const sourceId = (source: Candidate) => JSON.stringify([source.domain, source.url, source.week])
+export type Candidate = Pick<Source, 'domain' | 'title' | 'url' | 'week'> | typeof study
+export const sourceId = (source: Candidate) => JSON.stringify([source.domain, source.url, 'year' in source ? source.year : source.week])
 
 export type Filter = 'all' | Source['kind']
 
@@ -26,7 +27,7 @@ function showSection(id: string) {
   })
 }
 
-export function useReview(sample: boolean) {
+export function useReview(sample: boolean, initialTitle = '') {
   const [editor, setEditor] = useState<Editor | null>(null)
   const [open, setOpen] = useState(true)
   const [readOnly, setReadOnly] = useState(false)
@@ -59,12 +60,16 @@ export function useReview(sample: boolean) {
         analysisPos: cursor?.pos ?? (selection && heading ? selection.$from.before() : undefined),
         paragraph: cursor?.text ?? heading,
         first: selection ? selection.$from.doc.firstChild?.textContent ?? '' : '',
+        firstHeading: !!selection && selection.$from.doc.firstChild?.type.name === 'heading',
         size: current && !current.isDestroyed ? current.getText().trim().length : 0,
       }
     },
   })
   const device = useDeviceAI()
-  const subject = useSubject(sample, state?.paragraph ?? '', state?.first ?? '')
+  const subject = useSubject({
+    sample, initialTitle, paragraph: state?.paragraph ?? '',
+    firstParagraph: state?.first ?? '', firstHeading: state?.firstHeading,
+  })
   const { data, error, retry } = useComparison(open, subject.category)
   const research = useResearch(editor, data, state?.paragraph ?? '', state?.analysisPos, subject)
   const { follow } = research
@@ -139,8 +144,10 @@ export function useReview(sample: boolean) {
   }
 
   const chosen = selected.filter(s => visited.includes(sourceId(s)))
-  const approved = chosen.map(({ domain: label, week, url }) => ({ label, week, url }))
-  const canApply = !!data && !subject.picking && !locked && !stale && !different && !!target && !!approved.length
+  const approved = chosen.map(source => 'year' in source
+    ? { label: source.author, year: source.year, url: source.url }
+    : { label: source.domain, week: source.week, url: source.url })
+  const canApply = (!!data || chosen.every(s => 'year' in s)) && !subject.picking && !locked && !stale && !different && !!target && !!approved.length
 
   function apply() {
     if (!editor || !preview || !canApply || !target) return

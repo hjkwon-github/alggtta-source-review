@@ -10,7 +10,14 @@ export const article = `
 <p>반자동 머신은 원두의 분쇄도와 양, 추출 시간을 바꿔 가며 취향에 맞는 맛을 찾을 수 있습니다. 그라인더를 둘 자리와 예산도 함께 고려하세요.</p>
 <p></p>`
 
+// Only this bundled example may prefill a draft, never text from a URL.
+export const tasteExample = {
+  title: '드립커피와 머신커피 산미 차이',
+  content: '<p>드립커피와 에스프레소의 맛 차이는</p>',
+}
+
 export interface HostProps {
+  content: string
   blank: boolean
   onReady: (editor: Editor) => void
   onOpen: (editor: Editor) => void

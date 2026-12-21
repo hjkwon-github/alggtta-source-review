@@ -1,0 +1,41 @@
+.taste {
+  --brew-a: #187961; --brew-b: #b86227;
+  padding: 16px var(--pad) 24px; font-size: 14px; line-height: 1.5; letter-spacing: -.012em;
+}
+.taste-meta { color: var(--muted); font-size: 12px }
+.taste-meta span:first-child { display: inline-flex; align-items: center; gap: 4px; color: var(--green); font-weight: 650 }
+.taste-meta svg { width: 16px; height: 16px }
+.taste h3 { margin: 6px 0 10px; font-size: 21px; letter-spacing: -.04em }
+.taste-assumed { margin-bottom: 10px; color: #5f6f69; font-size: 13px }
+.taste-methods, .bean-select { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 8px }
+.taste-methods label { border: 1px solid var(--line); border-radius: 8px; display: flex; gap: 5px; padding: 0 9px; align-items: center }
+.taste-methods i { width: 10px; height: 10px; border-radius: 3px; background: var(--brew-a); flex: none }
+.taste-methods label + label i, .taste-row div + div .fill { background: var(--brew-b) }
+.taste-methods select { border: none; background: transparent; min-height: 36px; padding: 8px 0; font: inherit; color: inherit; font-weight: 640; min-width: 0; width: 100%; cursor: pointer }
+.taste-title button, .taste-reset, .taste-genrank button { font-size: 13px; color: var(--green); text-decoration: underline; padding: 6px 0 }
+.bean-select { margin: 10px 0; padding: 3px; background: #f0f3f2; border-radius: 9px }
+.bean-select button { font-size: 13px; padding: 6px; color: var(--muted); font-weight: 550; border-radius: 7px }
+.bean-select button[aria-pressed=true] { color: var(--green); background: white; box-shadow: 0 1px 4px #092d241c; font-weight: 690 }
+.taste-finding { margin-top: 10px; padding: 10px 13px; background: #fff5e9; color: #764319; border-radius: 10px; font-weight: 540 }
+.taste-finding b { font-size: 12px }
+.taste-finding strong { font-size: 18px }
+.taste figure { display: block; margin: 14px 0; overflow: visible; font-variant-numeric: tabular-nums }
+.taste figcaption { display: flex; justify-content: space-between; gap: 5px; font-weight: 690; align-items: baseline }
+.taste figcaption span { font-size: 12px; font-weight: 480; color: var(--muted) }
+.taste-row { display: grid; gap: 0 10px; grid-template-columns: 58px 1fr; align-items: center; margin-top: 7px }
+.taste-row b { grid-row: span 2; font-weight: 580; font-size: 13px }
+.taste-row div { display: grid; grid-template-columns: 1fr 31px; align-items: center; font-size: 12px; font-weight: 610; text-align: right; position: relative }
+.taste-row .track { height: 8px }
+.taste-row .fill { background: var(--brew-a) }
+.taste-note, .taste-paper p, .taste-genrank p, .taste-disclaimer { color: #61716b; font-size: 13px }
+.taste-paper, .taste-genrank { margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--line) }
+.taste-paper { outline: 0 }
+.taste-paper p, .taste-genrank p { margin: 4px 0 10px }
+.taste-paper label { display: flex; gap: 8px; align-items: center; padding-top: 12px }
+.taste-paper .ue-btn { background: var(--soft); color: var(--green); border: none }
+.taste-disclaimer { margin: 0 var(--pad) 12px }
+@media(max-width: 370px) {
+  .taste-methods label { padding: 0 5px; gap: 2px }
+  .taste-methods select { font-size: 13px }
+  .taste figcaption span { font-size: 11px }
+}
