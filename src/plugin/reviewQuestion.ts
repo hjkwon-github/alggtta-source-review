@@ -30,6 +30,14 @@ export function reviewQuestion(input: string, extraction: string, question: Ques
     freeChat: '무료 요금제의 사용량 제한과 제공 모델을 공식 요금표에서 확인했나요?',
     research: '제시한 참고 문헌의 원문이 실제로 작성된 내용을 뒷받침하나요?',
     speaking: '실제 음성 대화와 발음 피드백이 어느 요금제에 포함되나요?',
+    capsuleCoffee: '기기와 캡슐 규격이 호환되며 해당 제품의 용량과 가격 기준이 같나요?',
+    coffeeBrands: 'AI 답변에서의 언급과 실제 매출이나 시장 점유율을 구분했나요?',
+    lowAcidBeans: '원두의 산지, 로스팅 단계와 추출 조건이 원문에 나와 있나요?',
+    decafCoffee: '카페인 함량은 같은 용량으로 비교했고 제품 표시를 확인했나요?',
+    dripBag: '드립백 한 개의 원두 중량과 권장 물의 양을 확인했나요?',
+    homeCoffee: '원두와 분쇄 제품의 보관 조건과 추출 방법을 구분했나요?',
+    stickCoffee: '스틱 한 개의 용량과 설탕, 우유 성분 유무를 확인했나요?',
+    rtdCoffee: '판매처, 조사 기간과 제품 용량을 확인하고 AI 추천과 판매 실적을 구분했나요?',
     toeic: '문제 수와 해설 범위가 무료와 유료 과정에서 어떻게 다른가요?',
   }
   const source = [...question.sources].sort((a, b) => b.models.length - a.models.length)[0]

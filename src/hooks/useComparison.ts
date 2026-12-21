@@ -9,15 +9,17 @@ interface Result {
 }
 
 export function useComparison(open: boolean, category: Category | undefined) {
-  const [result, setResult] = useState<Result>()
-  const current = result && result.category === category ? result : undefined
+  const [results, setResults] = useState(() => new Map<Category, Result>())
+  const current = category && results.get(category)
   const [attempt, retry] = useState(0)
   const data = current?.data
 
   useEffect(() => {
     if (!open || !category || data) return
     const controller = new AbortController()
-    setResult(undefined)
+    function setResult(value: Result) {
+      if (!controller.signal.aborted) setResults(previous => new Map(previous).set(value.category, value))
+    }
     async function load(subject: Category) {
       try {
         const result = await fetch('./' + snapshotPath(subject), {
@@ -38,5 +40,12 @@ export function useComparison(open: boolean, category: Category | undefined) {
     return () => controller.abort()
   }, [open, category, data, attempt])
 
-  return { data, error: current?.error, retry: () => retry(n => n + 1) }
+  return { data, error: current?.error, retry() {
+    if (category) setResults(previous => {
+      const next = new Map(previous)
+      next.delete(category)
+      return next
+    })
+    retry(n => n + 1)
+  } }
 }

@@ -2,6 +2,7 @@ import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
 import { defineConfig, loadEnv } from 'vite'
 import { GenRankError, getComparison } from "./server/genrank.ts"
+import { indexQuestions, readIndex } from './src/plugin/questionIndex.ts'
 import { sample } from "./src/sample.ts"
 import { CATEGORIES, COFFEE, snapshotPath, type Category } from './src/questions.ts'
 import { validateComparison } from './src/data.ts'
@@ -30,6 +31,18 @@ export default defineConfig(({ mode }) => {
     plugins: [react(), tailwindcss(), {
       name: 'local-comparison',
       configureServer(server) {
+        server.middlewares.use('/question-index.json', async (_req, res) => {
+          res.setHeader('Content-Type', 'application/json; charset=utf-8')
+          if (mode !== 'published') return res.end(JSON.stringify(indexQuestions(sample.questions ?? [])))
+          try {
+            const result = await fetch('https://hjkwon-github.github.io/alggtta-source-review/question-index.json', {
+              redirect: 'error', signal: AbortSignal.timeout(8000),
+            })
+            res.end(JSON.stringify(result.ok ? readIndex(await result.json()) : {}))
+          } catch {
+            res.end('{}')
+          }
+        })
         for (const category of CATEGORIES) server.middlewares.use('/' + snapshotPath(category), async (req, res) => {
           res.setHeader('Content-Type', 'application/json; charset=utf-8')
           res.setHeader('Cache-Control', 'no-store')

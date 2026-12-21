@@ -1,8 +1,7 @@
 import { useLayoutEffect, useMemo, useRef } from 'react'
 import type { Editor } from '@tiptap/core'
 import type { Node } from '@tiptap/pm/model'
-import { COFFEE, TOPIC_LABELS, type Question } from '../questions'
-import { tasteMatch } from '../plugin/coffeeTaste'
+import { TOPIC_LABELS, type Question } from '../questions'
 import { resolveContext } from '../plugin/context'
 import { detectCategory } from '../plugin/subjects'
 import type { Subject } from './useSubject'
@@ -12,8 +11,8 @@ import type { Subject } from './useSubject'
 export function useParagraphs(editor: Editor | null, questions: Question[] | undefined,
   pos: number | undefined, subject: Subject) {
   const doc = editor && !editor.isDestroyed ? editor.state.doc : undefined
-  const { automatic, category, sample, tasteTitle, hint } = subject
-  const labels = useMemo(() => new WeakMap<Node, string>(), [questions, automatic, category, tasteTitle, hint])
+  const { automatic, category, sample } = subject
+  const labels = useMemo(() => new WeakMap<Node, string>(), [questions, automatic, category])
   const items = useMemo(() => {
     const rows: { pos: number, text: string, label: string }[] = []
     if (!doc || !questions?.length) return rows
@@ -24,10 +23,8 @@ export function useParagraphs(editor: Editor | null, questions: Question[] | und
         let label = labels.get(node)
         if (!label) {
           const other = automatic && detectCategory(text)
-          const taste = category === COFFEE && tasteMatch(text, tasteTitle, hint)
           const { match, related } = resolveContext(text, questions)
           label = other && other !== category ? other.title
-            : taste ? (taste.profile ? '맛' : taste.focus) + ' 비교'
             : match?.topic === 'espresso' && text.includes('반자동') ? '반자동'
             : match ? TOPIC_LABELS[match.topic]
             : related.length > 1 ? (sample ? '방식 비교' : '비교') : '본문'
@@ -38,7 +35,7 @@ export function useParagraphs(editor: Editor | null, questions: Question[] | und
       return false
     })
     return rows
-  }, [doc, questions, labels, automatic, category, sample, tasteTitle, hint])
+  }, [doc, questions, labels, automatic, category, sample])
 
   function moveTo(start: number) {
     if (!editor || editor.isDestroyed || doc !== editor.state.doc) return

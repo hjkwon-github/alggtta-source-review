@@ -210,3 +210,30 @@
   .paragraph-tabs span { width: 15px; height: 15px; font-size: 10px }
   .chart-finding strong { font-size: 17px }
 }
+
+.suggestions { padding: 18px var(--pad) 20px; font-size: 14px; line-height: 1.55 }
+.suggestions .scope { margin: 0; color: var(--muted) }
+.suggestion-caption { display: inline-flex; align-items: center; gap: 5px; color: var(--green); font-size: 13px; font-weight: 660 }
+.suggestion-caption svg, .suggestions svg { width: 16px; height: 16px }
+.suggestions h3 { margin: 8px 0 4px; font-size: 21px; letter-spacing: -.04em }
+.suggestions h3 span { color: var(--green) }
+.suggestions p, .reference-note, .list-hint { color: #54665f; overflow-wrap: anywhere; word-break: keep-all }
+.reference-note { font-size: 13px; margin-bottom: 8px }
+.list-hint { font-size: 13px; text-align: center; padding-block: 5px }
+.suggestions ol { list-style: none; margin: 16px 0 4px; padding: 0 }
+.suggestions li { display: flex; align-items: center; border: 1px solid var(--line); border-radius: 12px; margin-bottom: 9px; overflow: hidden }
+.suggestions li:first-child { background: #f3faf7; border-color: #acd4c7 }
+.suggestions .related-question { padding: 13px 4px 13px 12px; display: flex; gap: 10px; align-items: center; flex: 1; min-width: 0; text-align: left }
+.suggestions .related-question:hover, .suggestions a:hover { background: #e9f5ef }
+.suggestions :focus-visible { outline-offset: -3px }
+.suggestion-order { align-self: flex-start; font-size: 13px; color: var(--green); font-weight: 700; min-width: 22px; text-align: center; border-radius: 6px; background: var(--soft) }
+.suggestion-body { display: grid; flex: 1; gap: 3px; font-size: 15px; line-height: 1.45; word-break: keep-all; overflow-wrap: anywhere }
+.suggestion-body b { font-weight: 640 }
+.suggestion-body .clue, .suggestion-body small { color: #5e6e68; font-size: 12px }
+.suggestion-body .clue span { color: var(--green); font-weight: 650; margin-left: 4px; word-break: break-word }
+.suggestions svg { color: var(--green); flex: none }
+.suggestions .question-origin { display: grid; min-width: 41px; min-height: 44px; place-items: center; margin-right: 2px; border-left: 1px solid var(--line) }
+.suggestions .question-error { color: #99531d; font-size: 13px; margin-top: 12px }
+.suggestions .question-error button { text-decoration: underline }
+.missing-question { display: flex; flex-direction: column; gap: 8px; align-items: center; overflow: auto }
+.missing-question .origin { display: flex; align-items: center; justify-content: center; gap: 5px; margin: 12px 0 }

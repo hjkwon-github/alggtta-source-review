@@ -32,14 +32,14 @@
 .search-subject button { padding: 0 }
 .topic-count { margin: 23px 0 10px; font-size: 14px; font-weight: 650; color: #465651 }
 .topic-count b { color: var(--green); margin-left: 3px }
-.subject-grid { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 9px }
+.subject-grid { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 9px }
 #root .subject-grid .ue-btn {
-  color: #32423d; display: flex; flex-direction: column; gap: 9px; padding: 5px 1px;
-  height: clamp(72px, 9.3vh, 93px); background: white; border: 1px solid var(--line); font-size: 14px;
+  color: #32423d; display: flex; justify-content: flex-start; gap: 10px; padding: 5px 14px;
+  height: clamp(54px, 7.4vh, 70px); background: white; border: 1px solid var(--line); font-size: 14px;
   border-radius: 11px; transition: background .15s, border-color .15s;
 }
 #root .subject-grid .ue-btn:hover, .subject-tag:hover { background: #eaf7f2; border-color: #86b8a9 }
-.subject-grid svg { width: 25px; height: 25px; color: var(--green); stroke-width: 1.65 }
+.subject-grid svg { width: 22px; height: 22px; color: var(--green); stroke-width: 1.65 }
 .topic-note { border-top: 1px solid var(--line); padding: 16px var(--pad); font-size: 13px; color: var(--muted) }
 .unmeasured .ue-btn, .picker .detect { margin-top: 12px }
 .custom-subject { padding-inline: 26px }
@@ -48,7 +48,7 @@
   .picker h2 { font-size: 22px }
   .topic-count, .search-subject { margin-top: 14px }
   .topic-note { padding-block: 11px }
-  #root .subject-grid .ue-btn { height: 66px; gap: 5px }
+  #root .subject-grid .ue-btn { height: 52px; gap: 8px }
 }
 @media(max-width: 900px) {
   .draft { min-height: 0 }
@@ -59,7 +59,7 @@
   .panel .picker { overflow: visible }
 }
 @media(max-width: 420px) {
-  #root .subject-grid .ue-btn { font-size: 13px; height: 74px }
+  #root .subject-grid .ue-btn { font-size: 13px; height: 54px; padding-inline: 9px; gap: 6px }
   .subject-grid { gap: 6px }
   .draft .editor .ProseMirror { min-height: 142px }
 }

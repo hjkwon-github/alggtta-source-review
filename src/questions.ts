@@ -2,7 +2,7 @@
 const measurements = [
   {
     key: 'products-home-coffee-machines', name: '커피머신', title: '커피머신',
-    terms: ['커피', '드립', '전자동', '에스프레소', '홈카페', '커피메이커', '필터 커피', '모카포트', '모카팟', '나폴리식 포트', '핸드드립', 'espresso', 'coffee'],
+    terms: ['드립', '전자동', '에스프레소', '커피메이커', 'espresso', 'coffee machine', 'coffee maker', 'drip coffee', 'filter coffee', '핸드드립'],
     questions: [
       { id: 'automatic', slug: 'home-coffee-machines-best-fully-automatic', label: '전자동', terms: ['전자동', '자동 세척'] },
       { id: 'drip', slug: 'home-coffee-machines-best-drip-filter', label: '드립', terms: ['드립', '종이 필터'] },
@@ -89,6 +89,28 @@ const measurements = [
         terms: ['토익', 'TOEIC', '토익 점수', '토익 준비', '토익 시험'] },
     ],
   },
+  {
+    key: 'products-food-coffee', name: '커피', title: '커피 음료',
+    terms: ['커피', 'coffee', '원두', '홈카페', '디카페인', '드립백', '커피믹스', '컵커피', '캡슐커피', '스틱커피', '네스프레소', '바리스타룰스'],
+    questions: [
+      { id: 'capsuleCoffee', slug: 'food-coffee-best-capsule-coffee', label: '캡슐 커피',
+        terms: ['캡슐 커피', '커피 캡슐', '캡슐 추천', '호환 캡슐', '네스프레소 캡슐', '캡슐 종류', 'coffee pods', 'coffee capsules'] },
+      { id: 'coffeeBrands', slug: 'coffee-brands-ko', label: '커피 브랜드',
+        terms: ['커피 브랜드', '카페 브랜드', '커피 전문점', '커피 프랜차이즈', '커피 체인', 'coffee brand'] },
+      { id: 'lowAcidBeans', slug: 'food-coffee-best-bean-coffee', label: '산미 적고 고소한 원두',
+        terms: ['산미 적', '산미가 적', '산미 낮', '산미가 낮', '저산미', '산미 없는', '산미가 없는', '신맛이 적', '신맛 없는', '고소한 원두', '고소한 커피', 'low acid'] },
+      { id: 'decafCoffee', slug: 'food-coffee-best-decaf-coffee', label: '디카페인 커피',
+        terms: ['디카페인', '디카페', '카페인 제거', '카페인 없는 커피', '무카페인 커피', 'decaf'] },
+      { id: 'dripBag', slug: 'food-coffee-best-drip-bag', label: '드립백 커피',
+        terms: ['드립백', '드립팩', '드립백 브랜드', '드립백 추천', '핸드드립백', 'drip bag'] },
+      { id: 'homeCoffee', slug: 'coffees-home-brewing-ko', label: '홈카페용 커피',
+        terms: ['홈카페', '집에서 마실 커피', '집에서 내릴 커피', '집에서 내려 마시는 커피', '가정용 원두', '홈브루잉', 'home brewing'] },
+      { id: 'stickCoffee', slug: 'food-coffee-best-instant-coffee', label: '스틱 커피',
+        terms: ['스틱 커피', '커피 스틱', '인스턴트 커피', '커피믹스', '믹스커피', '스틱 아메리카노', '분말 커피', 'instant coffee'] },
+      { id: 'rtdCoffee', slug: 'food-coffee-best-rtd-coffee', label: '편의점 컵커피',
+        terms: ['컵커피', '편의점 커피', '편의점 라떼', '편의점 카페라떼', '컵라떼', '바리스타룰스', 'RTD 커피', 'RTD coffee'] },
+    ],
+  },
 ] as const
 
 type Definition = typeof measurements[number]['questions'][number]
@@ -107,6 +129,7 @@ export const CATEGORIES: readonly Category[] = measurements.map(({ questions, ..
   return { ...category, topics: questions.map(q => q.id) }
 })
 export const COFFEE = CATEGORIES[0]
+export const DRINKS = CATEGORIES.find(c => c.key === 'products-food-coffee')!
 
 export function snapshotPath(category: Category) {
   return category.key === COFFEE.key ? 'comparison.json' : 'topics/' + category.key + '.json'

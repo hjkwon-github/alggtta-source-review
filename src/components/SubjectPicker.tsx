@@ -1,6 +1,6 @@
 import { ArrowRightIcon, BoltIcon, ChatBubbleLeftRightIcon,
   ChartBarIcon, ComputerDesktopIcon, DevicePhoneMobileIcon, FireIcon, GlobeAsiaAustraliaIcon,
-  HomeModernIcon, LanguageIcon, MagnifyingGlassIcon, MusicalNoteIcon, PencilSquareIcon,
+  ShoppingBagIcon, HomeModernIcon, LanguageIcon, MagnifyingGlassIcon, MusicalNoteIcon, PencilSquareIcon,
   XMarkIcon } from '@heroicons/react/24/outline'
 import type { Subject } from '../hooks/useSubject'
 import { CATEGORIES } from '../questions'
@@ -15,10 +15,12 @@ const icons: Record<string, typeof ComputerDesktopIcon> = {
   'software-ai-assistants': ChatBubbleLeftRightIcon,
   'software-education-languages': LanguageIcon,
   'products-home-coffee-machines': FireIcon,
+  'products-food-coffee': ShoppingBagIcon,
 }
 
 export function SubjectPicker({ subject, close, pending }: { subject: Subject, close: () => void, pending: boolean }) {
-  const { results, choose, query, changing } = subject
+  const { results, choose, query, changing, searchSuggestions } = subject
+  const suggested = searchSuggestions?.rows[0]?.category
   const search = query.trim()
   return <>
     <div className="subject-head flex items-center justify-between">
@@ -32,15 +34,18 @@ export function SubjectPicker({ subject, close, pending }: { subject: Subject, c
         '주제를 고르거나 글을 쓰면 관련 질문과 AI가 인용한 출처를 보여 드려요.'}</p>
       <form className="search-subject flex items-center gap-2" onSubmit={event => {
         event.preventDefault()
-        if (search && results.length <= 1) choose(results[0])
+        if (search && (suggested || results.length <= 1)) choose(suggested ?? results[0])
       }}>
         <MagnifyingGlassIcon />
         <input aria-label="주제 검색" placeholder="예: 대학생 노트북" value={query} maxLength={100}
           autoComplete="off" onChange={event => subject.setQuery(event.target.value)} />
         {query && <button type="button" aria-label="검색어 지우기" onClick={() => subject.setQuery('')}><XMarkIcon /></button>}
-        <button className="ue-btn ue-btn-primary ue-btn-sm ue-btn-square" type="submit" disabled={!search || results.length > 1}
+        <button className="ue-btn ue-btn-primary ue-btn-sm ue-btn-square" type="submit" disabled={!search || (!suggested && results.length > 1)}
           aria-label="입력한 주제로 시작"><ArrowRightIcon /></button>
       </form>
+      {suggested && <button className="ue-btn ue-btn-block detect" onClick={() => choose(suggested)}>
+        관련 질문 {searchSuggestions.rows.length}개 보기 <ArrowRightIcon />
+      </button>}
       <div className="topic-count" aria-live="polite">{search ? '검색 결과' : 'GenRank 연결 주제'} <b>{results.length}</b></div>
       {!!results.length && <div className="subject-grid">
         {results.map(category => {
@@ -50,7 +55,7 @@ export function SubjectPicker({ subject, close, pending }: { subject: Subject, c
           </button>
         })}
       </div>}
-      {search && !results.length && <div className="unmeasured">
+      {search && !suggested && !results.length && <div className="unmeasured">
         <p>이 주제에 연결된 GenRank 자료가 없습니다. 자료 없이 글을 시작할 수 있어요.</p>
         <button className="ue-btn ue-btn-block" onClick={() => choose()}><PencilSquareIcon />입력한 주제로 쓰기</button>
       </div>}

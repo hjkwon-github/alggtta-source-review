@@ -1,4 +1,3 @@
-import { tasteExample } from '../article'
 import { useEffect, useState } from 'react'
 
 const isDraft = () => new URLSearchParams(location.search).get('new') === '1'
@@ -7,8 +6,6 @@ const isDraft = () => new URLSearchParams(location.search).get('new') === '1'
 // the view, never the title, subject, body or selected sources.
 export function useWorkspaces() {
   const [draft, setDraft] = useState(isDraft)
-  const [example] = useState(() => draft && new URLSearchParams(location.search).get('example') === 'taste'
-    ? tasteExample : undefined)
   const [visited, setVisited] = useState({ draft, sample: !draft })
   const [sampleId, setSampleId] = useState(0)
   const [draftId, setDraftId] = useState(0)
@@ -33,11 +30,7 @@ export function useWorkspaces() {
   return {
     draft, visited, draftId, sampleId, confirm,
     resetSample() { setSampleId(n => n + 1) },
-    draftExample: draftId === 0 ? example : undefined,
-    resetDraft() {
-      if (example) history.replaceState(null, '', '?new=1')
-      setDraftId(n => n + 1)
-    },
+    resetDraft() { setDraftId(n => n + 1) },
     newTopic() { if (visited.draft) setConfirm(true); else switchTo(true) },
     replace() { setDraftId(n => n + 1); switchTo(true) },
     resume() { switchTo(true) },

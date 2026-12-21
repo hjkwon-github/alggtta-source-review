@@ -3,10 +3,9 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { Subject } from './useSubject'
 import type { Comparison } from '../data'
 import { useParagraphs } from './useParagraphs'
-import { tasteMatch } from '../plugin/coffeeTaste'
 import { chartFinding } from '../plugin/finding'
 import { chartIntent, resolveContext, type ContextMatch } from '../plugin/context'
-import { COFFEE, TOPIC_LABELS, type Question, type Topic } from '../questions'
+import { TOPIC_LABELS, type Question, type Topic } from '../questions'
 
 export type Chart = ContextMatch['chart']
 export const chartLabels: Record<Chart, string> = {
@@ -24,8 +23,7 @@ function available(q: Question) {
   }
 }
 
-// No document or derived search terms are sent to the server. Even changing
-// the active question only reads the snapshot already in memory.
+// Switching categories reads a fixed snapshot. No text or search terms leave the editor.
 export function useResearch(editor: Editor | null, data: Comparison | undefined, text: string, pos: number | undefined, subject: Subject) {
   const scrollRef = useRef<HTMLDivElement>(null)
   const sourcesRef = useRef<HTMLDivElement>(null)
@@ -34,21 +32,13 @@ export function useResearch(editor: Editor | null, data: Comparison | undefined,
     scope: string, chart: Chart, service?: string, week?: number
   }>()
   const [picked, setPicked] = useState<Topic>()
-  const { sample, title, hint } = subject
-  const taste = subject.category === COFFEE ? tasteMatch(text, subject.tasteTitle, hint) : null
-  const tasteKey = taste ? [pos, ...taste.pair, taste.focus, taste.profile, taste.assumed, taste.basis].join('/') : ''
-  useEffect(() => {
-    if (tasteKey) {
-      setPanel('context')
-      setPicked(undefined)
-      if (scrollRef.current) scrollRef.current.scrollTop = 0
-    }
-  }, [tasteKey])
+  const { sample, title, hint, suggestions, reference } = subject
   const paragraphs = useParagraphs(editor, data?.questions, pos, subject)
   const entity = subject.category?.key.startsWith('products-') ? '제품' : '서비스'
   const labels = { ...chartLabels, mentions: entity + ' 비교' }
   const { automatic, options, basis } = useMemo(() => {
     const questions = data?.questions ?? []
+    if (suggestions) return { automatic: null, options: [], basis: '관련 질문' }
     const resolved = resolveContext(text, questions)
     let automatic = resolved.match
     let basis = '문단'
@@ -67,10 +57,15 @@ export function useResearch(editor: Editor | null, data: Comparison | undefined,
         links: measured.reduce((sum, s) => sum + (s.links ?? 0), 0) }
     })
     return { automatic, options, basis }
-  }, [text, data, sample, title, hint])
-  const manualTopic = !automatic && picked && options.some(q => q.topic === picked) ? picked : undefined
+  }, [text, data, sample, title, hint, suggestions])
+  const manualTopic = reference?.topic ?? (!automatic && picked && options.some(q => q.topic === picked) ? picked : undefined)
+  const showingSuggestions = !!suggestions && !reference
+  useEffect(() => {
+    if (showingSuggestions) setPanel('context')
+    if (scrollRef.current) scrollRef.current.scrollTop = 0
+  }, [showingSuggestions, reference?.topic])
   const match: ContextMatch | null = manualTopic
-    ? { topic: manualTopic, terms: [], chart: chartIntent(text.toLowerCase()) ?? 'links' }
+    ? { topic: manualTopic, terms: [], chart: chartIntent((text || title).toLowerCase()) ?? (reference ? 'mentions' : 'links') }
     : automatic
   const maxLinks = Math.max(1, ...options.map(q => q.links))
   const summary = options.map(q => ({ ...q, percent: 100 * q.links / maxLinks }))
@@ -109,6 +104,10 @@ export function useResearch(editor: Editor | null, data: Comparison | undefined,
   useEffect(() => {
     if (sample || automatic) setPicked(undefined)
   }, [pos, text, sample, automatic])
+  useEffect(() => {
+    setPicked(undefined)
+    setPanel(value => value === 'weekly' ? 'context' : value)
+  }, [title, hint])
   // Leaving a paragraph also clears temporary service and week filters.
   useEffect(() => setManual(undefined), [scope])
   const recommended = match?.chart
@@ -143,11 +142,16 @@ export function useResearch(editor: Editor | null, data: Comparison | undefined,
     section.focus({ preventScroll: true })
   }
   return {
-    taste, tasteKey, paragraphs, finding, sources, sourcesRef, scrollRef, comparable, sharedProducts, showSources,
-    summary, basis, entity, labels, manualTopic, pickTopic: setPicked, paragraphLength: text.trim().length,
+    paragraphs, finding, sources, sourcesRef, scrollRef, comparable, sharedProducts, showSources,
+    summary, basis, entity, labels, manualTopic, showingSuggestions,
+    pickTopic(topic?: Topic) {
+      if (suggestions) subject.selectReference(topic)
+      else setPicked(topic)
+    },
+    paragraphLength: text.trim().length,
     viewService(name: string) {
       setManual({ scope, chart: 'links', service: name })
-      if (!taste) setPanel('context')
+      setPanel('context')
       requestAnimationFrame(showSources)
     },
     panel, setPanel, question, match, chart, choices, recommended, scope,

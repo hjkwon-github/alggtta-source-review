@@ -18,6 +18,8 @@ const defaults: Record<Topic, ContextMatch['chart']> = {
   lodging: 'mentions', flight: 'links',
   freeChat: 'history', research: 'matrix',
   speaking: 'mentions', toeic: 'links',
+  capsuleCoffee: 'mentions', coffeeBrands: 'history', lowAcidBeans: 'matrix', decafCoffee: 'matrix',
+  dripBag: 'mentions', homeCoffee: 'links', stickCoffee: 'mentions', rtdCoffee: 'mentions',
 }
 
 // Use the last intent as the user adds words. For an equal end position,
@@ -125,7 +127,7 @@ export function resolveContext(input: string, questions: readonly Question[]): R
       const hits = TOPIC_TERMS[topic].filter(term => compact.includes(term.toLowerCase().replace(/\s/g, '')))
       if (!hits.length) continue
       // A specific qualifier like '노이즈 캔슬링' overrides the broad '무선' keyword.
-      add(topic, topic === 'wireless' ? 1 : 6, hits)
+      add(topic, topic === 'wireless' || topic === 'coffeeBrands' ? 1 : 6, hits)
     }
   }
 

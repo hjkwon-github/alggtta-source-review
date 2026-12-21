@@ -8,7 +8,11 @@ export interface ReviewTarget {
   readonly node: Node
 }
 
-export type ApprovedSource = { url: string, label: string } & ({ week: string } | { year: string })
+export interface ApprovedSource {
+  url: string
+  label: string
+  week: string
+}
 
 export function getTarget(editor: Editor): ReviewTarget | null {
   if (editor.isDestroyed) return null
@@ -35,20 +39,16 @@ export function isTargetCurrent(editor: Editor, { pos, node }: ReviewTarget): bo
   return pos >= 0 && pos < doc.content.size && doc.nodeAt(pos) === node
 }
 
-function parts(source: ApprovedSource) {
-  const { label } = source
-  const date = 'year' in source ? source.year : source.week
-  return ['[', label, ` · ${date}]`] as const
+function parts({ label, week }: ApprovedSource) {
+  return ['[', label, ` · ${week}]`] as const
 }
 
 export function formatSource(source: ApprovedSource): string {
   return parts(source).join('')
 }
 
-function validSource(source: ApprovedSource): boolean {
-  const { url, label } = source
-  const date = 'year' in source ? source.year : source.week
-  if (!label.trim() || !date.trim() || /[\r\n]/.test(label + date)) return false
+function validSource({ url, label, week }: ApprovedSource): boolean {
+  if (!label.trim() || !week.trim() || /[\r\n]/.test(label + week)) return false
   if (!/^https?:\/\//i.test(url) || /[\s\\]/.test(url) || !URL.canParse(url)) return false
   const parsed = new URL(url)
   return !parsed.username && !parsed.password

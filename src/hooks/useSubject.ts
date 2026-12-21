@@ -1,5 +1,7 @@
-import { useState } from 'react'
-import { COFFEE, type Category } from '../questions'
+import { useEffect, useMemo, useState } from 'react'
+import { COFFEE, type Category, type Topic } from '../questions'
+import { useQuestionIndex } from './useQuestionIndex'
+import { relatedQuestions } from '../plugin/related'
 import { detectCategory, searchCategories } from '../plugin/subjects'
 
 interface Selection {
@@ -8,23 +10,28 @@ interface Selection {
   hint: string
 }
 
-interface SubjectContext {
-  sample: boolean
-  initialTitle: string
-  paragraph: string
-  firstParagraph: string
-  firstHeading?: boolean
-}
-
-export function useSubject({ sample, paragraph, firstParagraph, firstHeading, initialTitle }: SubjectContext) {
-  const [title, setTitle] = useState(initialTitle)
+export function useSubject(sample: boolean, paragraph: string, firstParagraph: string, position?: number) {
+  const [title, setTitle] = useState('')
   const [choice, setChoice] = useState<Selection>()
   const [changing, setChanging] = useState(false)
   const [query, setQuery] = useState('')
+  const index = useQuestionIndex()
   const results = searchCategories(query)
-  const category = sample ? COFFEE : choice ? choice.category
-    : detectCategory(paragraph) ?? detectCategory(title) ?? detectCategory(firstParagraph)
-  const label = choice?.label ?? category?.title
+  const searchSuggestions = useMemo(() => relatedQuestions(query, undefined, index), [query, index])
+  const hint = choice?.hint ?? ''
+  const [selection, setSelection] = useState<{ scope: string, topic: Topic }>()
+  const scope = JSON.stringify([position, paragraph, title, hint, choice?.label])
+  useEffect(() => { setSelection(undefined) }, [scope])
+  const { base, suggestions } = useMemo(() => {
+    const header = detectCategory(title) ?? detectCategory(firstParagraph)
+    const base = choice ? choice.category : detectCategory(paragraph) ?? (sample ? COFFEE : header)
+    const input = paragraph.trim() || title.trim() || hint
+    const suggestions = choice && !choice.category ? undefined : relatedQuestions(input, sample ? undefined : base, index)
+    return { base, suggestions }
+  }, [sample, choice, paragraph, title, hint, firstParagraph, index])
+  const reference = selection?.scope === scope ? suggestions?.rows.find(row => row.topic === selection.topic) : undefined
+  const category = reference?.category ?? (choice?.category ?? suggestions?.rows[0]?.category ?? base)
+  const label = category?.title ?? choice?.label
   const picking = changing || !label
 
   function choose(item?: Category) {
@@ -40,11 +47,11 @@ export function useSubject({ sample, paragraph, firstParagraph, firstHeading, in
   }
   return {
     sample, title, setTitle, category, label, picking, changing,
-    tasteTitle: title.trim() || (firstHeading || /^#{1,6}\s/.test(firstParagraph) ? firstParagraph : ''),
     automatic: !sample && !choice && !!category,
-    query, setQuery, results, choose, cancel, change: () => setChanging(!!label),
+    query, setQuery, results, searchSuggestions, choose, cancel, change: () => setChanging(!!label),
     autoDetect() { setChoice(undefined); cancel() },
-    hint: choice?.hint ?? '',
+    hint, index, suggestions, reference,
+    selectReference(topic?: Topic) { setSelection(topic ? { scope, topic } : undefined) },
   }
 }
 

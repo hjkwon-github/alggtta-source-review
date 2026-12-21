@@ -92,7 +92,7 @@ h1 { margin-top: 10px; font-size: clamp(26px,2.65vw,38px); letter-spacing: -.052
 .paper .editor .ProseMirror h2 { color: var(--ink); font-size: 21px; font-weight: 725; margin: 28px 0 6px; line-height: 1.55; letter-spacing: -.035em }
 .paper { --mark: #ebf6f1; --edge: #31977b }
 .paper[data-analysis=mentions] { --mark: #eff6fc; --edge: #4179b2 }
-.paper[data-analysis=history], .paper[data-analysis=taste] { --mark: #fff5e9; --edge: #c86a2a }
+.paper[data-analysis=history] { --mark: #fff5e9; --edge: #c86a2a }
 .paper[data-analysis=links] { --mark: #f4f1fc; --edge: #7664ac }
 .paper .editor .ProseMirror p.review-target {
   background: var(--mark); box-shadow: 0 0 0 10px var(--mark); border-radius: 2px; position: relative;
