@@ -122,9 +122,16 @@ function History({ history, research }: { history: NonNullable<Question['history
 }
 
 export function ResearchCharts({ question, research }: { question: Question, research: Research }) {
-  const { choices, chart, chooseChart, recommended, labels: chartLabels } = research
+  const { choices, chart, chooseChart, recommended, labels: chartLabels, finding } = research
   if (!choices) return null
   return <section className="research-charts" data-chart={chart} aria-label="문단에 맞는 차트">
+    {finding && <div className="chart-finding" role="status">
+      <div>
+        <b>{finding.label}</b>
+        <div>{finding.detail}</div>
+      </div>
+      <strong>{finding.value}</strong>
+    </div>}
     <div role="group" aria-label="차트 선택" className="chart-options">
       {(Object.keys(chartLabels) as Chart[]).map(key =>
         <button key={key} className="ue-btn ue-btn-sm" aria-pressed={chart === key}

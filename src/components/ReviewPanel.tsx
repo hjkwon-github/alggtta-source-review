@@ -51,6 +51,18 @@ function SourceRow({ source, review }: { source: Article, review: Review }) {
   </li>
 }
 
+function ParagraphTabs({ review }: { review: Review }) {
+  const { paragraphs, follow } = review.research
+  if (paragraphs.items.length < 2) return null
+  return <div className="paragraph-tabs" ref={paragraphs.ref} role="group" aria-label="문단 이동">
+    {paragraphs.items.map(({ pos, label, text }, index) =>
+      <button key={pos} title={text} aria-label={`${index + 1}문단 ${label}`} aria-pressed={paragraphs.current === pos}
+        onClick={() => { follow(); paragraphs.moveTo(pos) }}>
+        <span>{index + 1}</span>{label}
+      </button>)}
+  </div>
+}
+
 function RelatedQuestions({ review }: { review: Review }) {
   const { data, research } = review
   if (!data) return null
@@ -60,8 +72,9 @@ function RelatedQuestions({ review }: { review: Review }) {
         <span className="scope">{data.currentWeek.replaceAll('-', '.')} · {data.mode === 'sample' ? '공개 자료 예시' : 'API 측정 자료'}</span>
         <a className="origin" href={data.sourceUrl} target="_blank" rel="noreferrer">출처 GenRank.com <ArrowTopRightOnSquareIcon /></a>
       </div>
-      <h3 aria-live="polite">관련 질문 {research.summary.length}개</h3>
-      <p>질문을 선택하거나 문단에 비교할 대상을 입력하세요.</p>
+      <h3 aria-live="polite">{review.subject.sample && research.summary.length === 3
+        ? '커피머신 세 가지 방식 비교' : '관련 질문 ' + research.summary.length + '개'}</h3>
+      <p>{review.subject.sample ? '본문의 문단을 누르거나 아래 질문을 선택해 보세요.' : '질문을 선택하거나 문단에 비교할 대상을 입력하세요.'}</p>
     </div>
     <figure aria-label="질문별 인용 링크 수">
       <figcaption>AI 답변에 포함된 인용 링크 수</figcaption>
@@ -148,7 +161,7 @@ function Results({ review }: { review: Review }) {
         <span className="dates flex items-center gap-2"><CalendarDaysIcon />{day(data.previousWeek)} <ArrowRightIcon /> {day(data.currentWeek)}</span>
         <a className="origin" target="_blank" rel="noopener noreferrer" href={data.sourceUrl}>출처 GenRank.com <ArrowTopRightOnSquareIcon /></a>
       </div>
-      <div className="scope">{data.category} · {sample ? '공개 순위 예시' : 'API 인용 답변 수'} · {day(data.fetchedAt.slice(0, 10))} 확인</div>
+      <div className="scope">{data.category} 전체 · {sample ? '공개 순위 예시' : 'API 인용 답변 수'} · {day(data.fetchedAt.slice(0, 10))} 확인</div>
       <div className="distribution" role="img" aria-label="검수 가능한 사이트의 변화별 구성">
         {options.slice(1).map(kind => {
           const size = data.sources.filter(source => source.kind === kind).length
@@ -223,6 +236,7 @@ function MeasuredReview({ review }: { review: Review }) {
       </div>
       <button className="ue-btn ue-btn-sm ue-btn-square ue-btn-ghost" aria-label="검수 닫기" onClick={review.close}><XMarkIcon /></button>
     </div>
+    {panel !== 'weekly' && <ParagraphTabs review={review} />}
     {outdated && <div className="warning" role="alert">최근 자료를 확인하지 못했습니다. 마지막 저장본입니다.</div>}
     {error ? <div className="failure"><p role="alert">{error}</p><button className="ue-btn ue-btn-sm" onClick={review.retry}>다시 시도</button></div>
       : !data ? <p className="failure" role="status">두 측정 주를 확인하고 있습니다…</p>

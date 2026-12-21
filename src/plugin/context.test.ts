@@ -18,7 +18,7 @@ function check(text: string, topic: ContextMatch['topic'], chart: ContextMatch['
 
 test('the current paragraph alone explains each recommendation in the demo article', () => {
   const paragraphs = [...article.matchAll(/<p>(.*?)<\/p>/g)].map(match => match[1])
-  check(paragraphs[0], 'automatic', 'links')
+  assert.deepEqual(relatedTopics(paragraphs[0], questionSamples), ['automatic', 'drip', 'espresso'])
   check(paragraphs[1], 'automatic', 'matrix')
   check(paragraphs[2], 'drip', 'mentions')
   check(paragraphs[3], 'espresso', 'history')

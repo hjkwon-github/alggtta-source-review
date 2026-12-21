@@ -2,6 +2,8 @@ import type { Editor, EditorEvents } from '@tiptap/core'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { Subject } from './useSubject'
 import type { Comparison } from '../data'
+import { useParagraphs } from './useParagraphs'
+import { chartFinding } from '../plugin/finding'
 import { chartIntent, resolveContext, type ContextMatch } from '../plugin/context'
 import { TOPIC_LABELS, type Question, type Topic } from '../questions'
 
@@ -32,6 +34,7 @@ export function useResearch(editor: Editor | null, data: Comparison | undefined,
   }>()
   const [picked, setPicked] = useState<Topic>()
   const { sample, title, hint } = subject
+  const paragraphs = useParagraphs(editor, data?.questions, pos, subject)
   const entity = subject.category?.key.startsWith('products-') ? '제품' : '서비스'
   const labels = { ...chartLabels, mentions: entity + ' 비교' }
   const { automatic, options, basis } = useMemo(() => {
@@ -39,7 +42,7 @@ export function useResearch(editor: Editor | null, data: Comparison | undefined,
     const resolved = resolveContext(text, questions)
     let automatic = resolved.match
     let basis = '문단'
-    if (!sample && !automatic) {
+    if (!sample && !automatic && !resolved.related.length) {
       const headline = resolveContext(title, questions).match
       const fallback = headline ?? resolveContext(hint, questions).match
       if (fallback) {
@@ -70,9 +73,14 @@ export function useResearch(editor: Editor | null, data: Comparison | undefined,
     setManual(undefined)
     if (scrollRef.current) scrollRef.current.scrollTop = 0
   }, [])
-  // The weekly view is category-wide. Return to paragraph analysis on a
-  // real edit, not on clicks, highlighting, or unrelated transactions.
-  // The answers tab already follows the paragraph and can stay open.
+  // The weekly view is category-wide. A new paragraph or an edit should
+  // bring its own chart into view. Moving the caret within a paragraph
+  // leaves the chosen tab alone. AI answers already follow the paragraph.
+  useEffect(() => {
+    setPicked(undefined)
+    setPanel(value => value === 'weekly' ? 'context' : value)
+    if (scrollRef.current) scrollRef.current.scrollTop = 0
+  }, [pos])
   useEffect(() => {
     if (!editor) return
     function onEdit({ transaction }: EditorEvents['update']) {
@@ -99,6 +107,12 @@ export function useResearch(editor: Editor | null, data: Comparison | undefined,
   const chart = override && choices?.[override] ? override
     : recommended && choices?.[recommended] ? recommended : 'links'
   const service = active?.service
+  const finding = question && (chartFinding(question, chart, active?.week, service) ??
+    (chart === 'history' && active?.week !== undefined ? {
+      label: question.history?.weeks[active.week] ?? '선택 주',
+      detail: '직전 주와 비교할 수 있는 자료가 없습니다.',
+      value: '비교 불가',
+    } : null))
   const sources = question?.sources.filter(s => !service || s.models.includes(service)) ?? []
   const comparable = question?.services.filter(s => s.products !== undefined) ?? []
   const groups = new Map<string, string[]>()
@@ -119,7 +133,7 @@ export function useResearch(editor: Editor | null, data: Comparison | undefined,
     section.focus({ preventScroll: true })
   }
   return {
-    sources, sourcesRef, scrollRef, comparable, sharedProducts, showSources,
+    paragraphs, finding, sources, sourcesRef, scrollRef, comparable, sharedProducts, showSources,
     summary, basis, entity, labels, manualTopic, pickTopic: setPicked, paragraphLength: text.trim().length,
     viewService(name: string) {
       setManual({ scope, chart: 'links', service: name })

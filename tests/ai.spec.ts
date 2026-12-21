@@ -23,6 +23,7 @@ test.beforeEach(async ({ context, baseURL }) => {
 
 test('count shared products only for reporting services and jump to unapproved sources', async ({ page }) => {
   await page.goto('./?sample=coffee')
+  await page.locator('.ProseMirror p').nth(1).click()
   await tab(page).click()
   const comparison = page.getByLabel('AI 답변 비교')
   await expect(comparison.locator('.answer-score')).toContainText(['제품 B4/5곳', '제품 A2/5곳'])
@@ -42,6 +43,7 @@ test('count shared products only for reporting services and jump to unapproved s
 test('AI data follows the paragraph and does not claim missing products or device capabilities', async ({ page }) => {
   await page.addInitScript(() => Object.defineProperty(navigator, 'gpu', { value: undefined }))
   await page.goto('./?sample=coffee')
+  await page.locator('.ProseMirror p').nth(1).click()
   await tab(page).click()
   await expect(page.locator('.answer-score')).toHaveCount(2)
   await page.locator('.ProseMirror p').nth(2).click()
@@ -79,7 +81,7 @@ test('device review asks before download, is cancellable and never auto-inserts 
     } })
   })
   await page.goto('./?sample=coffee')
-  await page.locator('.ProseMirror p').first().click()
+  await page.locator('.ProseMirror p').nth(1).click()
   const unexpected: string[] = []
   page.on('request', request => {
     if (request.method() !== 'GET' || request.url().includes('Draft217') ||
@@ -113,6 +115,7 @@ test('device review asks before download, is cancellable and never auto-inserts 
 
 test('AI tabs, answer labels and model button fit narrow screens', async ({ page }) => {
   await page.goto('./?sample=coffee')
+  await page.locator('.ProseMirror p').nth(1).click()
   await tab(page).click()
   for (const width of [390, 320]) {
     await page.setViewportSize({ width, height: 844 })

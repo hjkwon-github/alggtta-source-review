@@ -9,7 +9,7 @@ const questions: Question[] = [
   { topic: 'studentLaptop' as const, question: '대학생 노트북 추천해 줘', links: 2 },
   { topic: 'gamingLaptop' as const, question: '게이밍 노트북 추천해 줘', links: 5 },
 ].map(({ topic, question, links }) => ({
-  topic, question, week: sample.currentWeek, warnings: [], mentions: [],
+  topic, question, week: sample.currentWeek, warnings: [], mentions: [{ name: '측정된 노트북', count: 4, trials: 6 }],
   services: [{ name: 'ChatGPT', links }, { name: 'Gemini', links: 1 }],
   sources: [{ ...original, models: ['ChatGPT'] }],
 }))
@@ -22,7 +22,7 @@ const snapshot = validateComparison({
 const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true })
 const body = (page: Page) => page.getByLabel('문서 본문', { exact: true })
 const title = (page: Page) => page.getByLabel('문서 제목', { exact: true })
-const chart = (page: Page) => page.getByLabel('문단에 맞는 차트')
+const chart = (page: Page) => page.getByLabel('문단에 맞는 차트').filter({ visible: true })
 
 test.beforeEach(async ({ context, baseURL }) => {
   const origin = new URL(baseURL!).origin
@@ -44,7 +44,12 @@ test.beforeEach(async ({ context, baseURL }) => {
 })
 
 async function blank(page: Page) {
-  await page.goto('./')
+  await page.goto('./?new=1')
+  await expectBlank(page)
+}
+
+async function expectBlank(page: Page) {
+  await expect(page).toHaveURL('./?new=1')
   await expect(title(page)).toHaveValue('')
   await expect(body(page)).toBeVisible()
   await expect(body(page)).toHaveText('')
@@ -58,6 +63,39 @@ async function expectLinks(page: Page, question: Question) {
   await expect(chart(page)).toHaveAttribute('data-chart', 'links')
   await expect(chart(page).getByRole('button', { name: /ChatGPT/ })).toContainText(String(question.services[0].links))
 }
+
+test('starting a new subject in the same tab preserves edits to the coffee example', async ({ page }) => {
+  await page.goto('./')
+  const coffee = page.getByLabel('샘플 문서 본문', { exact: true })
+  await expect(coffee).toContainText('커피머신')
+  const note = '전자동 커피머신의 세척 방법을 더 살펴봅니다.'
+  await coffee.locator('p').last().click()
+  await page.keyboard.insertText(note)
+  await expect(coffee).toContainText(note)
+  const edited = await coffee.textContent()
+
+  await button(page, '주제 새로 만들기').click()
+  await expectBlank(page)
+  await button(page, '노트북').click()
+  const draft = '게이밍 노트북 인용 수'
+  await body(page).locator('p').first().click()
+  await page.keyboard.insertText(draft)
+  await expect(body(page)).toHaveText(draft)
+  await expectLinks(page, gaming)
+
+  await button(page, '커피머신 예시로 돌아가기').click()
+  await expect(page).not.toHaveURL('./?new=1')
+  await expect(coffee).toBeVisible()
+  await expect(coffee).toHaveText(edited!)
+  await expect(body(page)).toBeHidden()
+  await button(page, '주제 새로 만들기').click()
+  await button(page, '이어서 쓰기').click()
+  await expect(body(page)).toHaveText(draft)
+  await page.goBack()
+  await expect(coffee).toHaveText(edited!)
+  await page.goForward()
+  await expect(body(page)).toHaveText(draft)
+})
 
 test('selecting a new subject resets approvals without replacing the draft', async ({ page }) => {
   await blank(page)
@@ -170,4 +208,24 @@ test('recognizes a topic in body text, keeps focus, and only applies an approved
   await expect(body(page).locator('a')).toHaveAttribute('href', original.url)
   await button(page, '실행 취소').click()
   await expect(body(page)).toHaveText(draft)
+})
+
+test('specific paragraphs override a broad title, and an explicit comparison overrides a narrow title', async ({ page }) => {
+  await blank(page)
+  await title(page).fill('대학생 노트북')
+  await body(page).locator('p').click()
+  await page.keyboard.insertText('강의실에서 쓸 노트북을 살펴보자.')
+  await expect(chart(page)).toHaveAttribute('data-chart', 'mentions')
+  await page.keyboard.press('Enter')
+  await page.keyboard.insertText('게이밍 노트북은 그래픽 성능을 따져 봐야 한다.')
+  await expect(chart(page)).toHaveAttribute('data-chart', 'matrix')
+  await expect(page.getByTestId('context-head')).toContainText(gaming.question)
+  await page.keyboard.press('Enter')
+  await page.keyboard.insertText('대학생 노트북과 게이밍 노트북 비교')
+  await expect(page.locator('.related button')).toHaveCount(2)
+  await button(page, '1문단 대학생용').click()
+  await expect(chart(page)).toHaveAttribute('data-chart', 'mentions')
+  await button(page, '2문단 게이밍').click()
+  await expect(chart(page)).toHaveAttribute('data-chart', 'matrix')
+  await expect(body(page).locator('a')).toHaveCount(0)
 })

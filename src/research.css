@@ -40,7 +40,7 @@
 .mention .fill { background: #4179b2 }
 .fraction { white-space: nowrap; margin-left: auto; color: #657169; font-size: 12px }
 .fraction b { color: #285785; margin-left: 4px }
-.matrix-scroll { overflow-x: auto; scrollbar-width: thin }
+.matrix-scroll { position: relative; overflow-x: auto; scrollbar-width: thin }
 .matrix-chart table { width: 100%; table-layout: fixed; border-spacing: 0 2px; text-align: center; font-size: 12px }
 .matrix-chart th { font-weight: 520; padding: 0; text-align: center; word-break: normal; overflow-wrap: anywhere; color: #54675f }
 .matrix-chart th:first-child { text-align: left; width: 32%; padding-right: 4px; position: sticky; left: 0; z-index: 1; background: white }
@@ -175,3 +175,38 @@
 .related .question-title { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 4px 0; font-weight: 600; color: var(--ink) }
 .related .question-title svg { color: var(--green); width: 16px }
 .related strong { font-variant-numeric: tabular-nums; font-size: 13px }
+
+.paragraph-tabs {
+  display: flex; align-items: center; gap: 4px; flex: none; margin: 12px var(--pad) 0;
+  overflow-x: auto; scrollbar-width: thin; padding-bottom: 2px;
+}
+.paragraph-tabs button {
+  padding: 7px 3px; flex: 1 0 auto; white-space: nowrap; display: inline-flex; align-items: center;
+  gap: 5px; justify-content: center; color: #576962; border-radius: 7px; font-size: 13px; font-weight: 600;
+}
+.paragraph-tabs button:focus-visible { outline-offset: -2px }
+.paragraph-tabs span {
+  background: #edf1ef; font-size: 11px; display: grid; place-items: center;
+  width: 18px; height: 18px; font-weight: 720; border-radius: 50%;
+}
+.paragraph-tabs button:hover { background: #f1f7f4 }
+.paragraph-tabs button[aria-pressed=true] { background: var(--soft); color: var(--green); font-weight: 730 }
+.paragraph-tabs button[aria-pressed=true] span { color: white; background: var(--green) }
+.chart-finding {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  color: #11634e; border-radius: 10px; padding: 10px 14px; background: #edf8f3;
+  margin-bottom: 12px; letter-spacing: -.015em; font-size: 12.5px; line-height: 1.45;
+}
+.chart-finding b { font-size: 14px; font-weight: 665 }
+.chart-finding strong { font-size: 21px; font-weight: 760; letter-spacing: -.04em; white-space: nowrap }
+.research-charts[data-chart=mentions] .chart-finding { color: #265988; background: #eff6fc }
+.research-charts[data-chart=history] .chart-finding { color: #84491b; background: #fff5e9 }
+.research-charts[data-chart=links] .chart-finding { color: #5a498d; background: #f4f1fc }
+.research-charts[data-chart=links] .fill { background: #7664ac }
+.research-charts[data-chart=links] .bar-row b { color: #5a498d }
+@media(max-width: 390px) {
+  .paragraph-tabs { gap: 1px }
+  .paragraph-tabs button { font-size: 12px; gap: 3px; padding-inline: 2px }
+  .paragraph-tabs span { width: 15px; height: 15px; font-size: 10px }
+  .chart-finding strong { font-size: 17px }
+}

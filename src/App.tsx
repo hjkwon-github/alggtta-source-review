@@ -1,5 +1,5 @@
 import { lazy, Suspense, useState } from 'react'
-import { ArrowDownIcon, ChartBarIcon, ArrowPathIcon, ArrowTopRightOnSquareIcon, BookOpenIcon, CheckCircleIcon, ClipboardDocumentCheckIcon,
+import { ArrowLeftIcon, ArrowDownIcon, PlusIcon, ChartBarIcon, ArrowPathIcon, ArrowTopRightOnSquareIcon, BookOpenIcon, CheckCircleIcon, ClipboardDocumentCheckIcon,
   CodeBracketIcon, DocumentTextIcon, EyeIcon, LockClosedIcon, PencilSquareIcon, PlayCircleIcon } from '@heroicons/react/24/outline'
 import { DeviceDialog } from './components/DeviceDialog'
 import { Dialog } from './components/Dialog'
@@ -7,15 +7,16 @@ import { Toolbar } from './components/Toolbar'
 import { ReviewPanel } from './components/ReviewPanel'
 import { topicLabels } from './hooks/useResearch'
 import { useReview } from './hooks/useReview'
+import { useWorkspaces } from './hooks/useWorkspaces'
 
-const sample = new URLSearchParams(location.search).get('sample') === 'coffee'
 const sandbox = import.meta.env.VITE_SANDBOX === 'true'
 const Host = sandbox ? lazy(() => import('./components/SandboxHost')) : lazy(() => import('./components/AlggttaHost'))
 
 function Help({ close }: { close: () => void }) {
   return <Dialog title="출처 검수 사용법" close={close}>
     <ol>
-      <li>빈 문서에서 주제를 선택하거나 제목과 본문을 작성하세요. ‘노트북 추천’을 입력하면 관련 질문이 나타납니다. 직접 선택한 주제는 ‘주제 변경’에서 바꿀 수 있습니다.</li>
+      <li>커피머신 예시에서 문단을 누르면 세 방식의 비교, 전자동의 교차 인용, 드립 제품의 언급 비율, 반자동 제품의 주간 추이를 볼 수 있습니다.</li>
+      <li><b>주제 새로 만들기</b>를 눌러 빈 문서에서 주제를 선택하거나 제목과 본문을 작성하세요. ‘노트북 추천’을 입력하면 관련 질문이 나타납니다. 직접 선택한 주제는 ‘주제 변경’에서 바꿀 수 있습니다.</li>
       <li>본문에서 링크를 달 문단을 누르세요. 새 줄에서 <b>/출처검수</b>를 입력하고 Enter를 누르면 바로 위 문단이 선택됩니다.</li>
       <li><b>문단 분석</b>은 현재 문단의 표현을 이 브라우저에서 찾아 연결된 GenRank 질문과 대조합니다. 새 줄에 ‘게이밍 노트북 인용 수’를 입력한 뒤 ‘추이’를 덧붙여 보세요.</li>
       <li>막대나 교차표의 AI 이름을 누르면 관련 사이트만 남습니다. 추이에서 날짜를 누르면 그 주의 수치가 나옵니다. 아래 원문은 질문에 표시된 측정 주 기준입니다.</li>
@@ -30,7 +31,7 @@ function Help({ close }: { close: () => void }) {
   </Dialog>
 }
 
-function Workspace({ reset }: { reset: () => void }) {
+function Workspace({ sample, active, reset }: { sample: boolean, active: boolean, reset: () => void }) {
   const review = useReview(sample)
   const resetLabel = sample ? '샘플 복원' : '새 문서'
   const { subject } = review
@@ -41,12 +42,12 @@ function Workspace({ reset }: { reset: () => void }) {
     : review.error ? '자료 확인 필요' : !review.data ? '자료 확인 중' : question ? topicLabels[question.topic] + ' · ' + research.labels[chart]
     : research.summary.length ? '관련 질문 ' + research.summary.length + '개'
     : research.paragraphLength ? '일치하는 질문 없음' : '문단을 입력하세요'
-  return <main className="wrap">
+  return <main className="wrap" hidden={!active}>
     <div className="workspace-bar flex items-center justify-between gap-3">
       <div className="doc-name flex items-center gap-2"><DocumentTextIcon />{sample ? '샘플 문서' : '새 문서'}
         <span className="ue-badge ue-badge-sm">{sandbox ? 'Tiptap 체험판' : 'alggtta-ed 8.1.0'}</span>
         {review.open && research.panel === 'context' &&
-          <span className="switch-hint">입력한 문단에 맞춰 차트가 바뀝니다.</span>}
+          <span className="switch-hint">문단을 누르면 관련 차트가 열립니다.</span>}
       </div>
       <div className="actions flex items-center gap-2">
         <button className="ue-btn ue-btn-ghost ue-btn-sm" data-testid="readonly" onClick={review.toggleReadOnly} aria-pressed={readOnly}>
@@ -59,7 +60,9 @@ function Workspace({ reset }: { reset: () => void }) {
       </div>
     </div>
     <div className={review.open ? 'workspace' : 'workspace single'}>
-      <section id="document" className={sample ? 'ue-card paper' : 'ue-card paper draft'} aria-label={sample ? '샘플 문서' : '새 문서'}>
+      <section id={active ? 'document' : undefined} className={sample ? 'ue-card paper' : 'ue-card paper draft'}
+        data-analysis={question && research.panel === 'context' && !review.different ? chart : undefined}
+        aria-label={sample ? '샘플 문서' : '새 문서'}>
         <div className="paper-bar flex items-center justify-between">
           {editor && !editor.isDestroyed && <Toolbar editor={editor} locked={locked} />}
           <span className="length">{review.size.toLocaleString()}자</span>
@@ -101,11 +104,11 @@ function Workspace({ reset }: { reset: () => void }) {
           <LockClosedIcon />본문은 이 브라우저에서만 편집하며 새로고침하면 초기화됩니다.
         </div>
       </section>
-      {review.open && <ReviewPanel review={review} />}
+      {active && review.open && <ReviewPanel review={review} />}
     </div>
-    <DeviceDialog review={review} />
-    {review.notice && <div className="notice flex items-center gap-2" role="status"><CheckCircleIcon />{review.notice}</div>}
-    {confirmReset && <Dialog title={sample ? '샘플 문서를 복원할까요?' : '새 문서를 시작할까요?'} close={() => setConfirmReset(false)}>
+    {active && <DeviceDialog review={review} />}
+    {active && review.notice && <div className="notice flex items-center gap-2" role="status"><CheckCircleIcon />{review.notice}</div>}
+    {active && confirmReset && <Dialog title={sample ? '샘플 문서를 복원할까요?' : '새 문서를 시작할까요?'} close={() => setConfirmReset(false)}>
       <p>편집한 내용과 추가한 출처, 실행 취소 기록이 사라집니다.</p>
       <div className="ue-modal-action">
         <button className="ue-btn" onClick={() => setConfirmReset(false)}>취소</button>
@@ -117,7 +120,7 @@ function Workspace({ reset }: { reset: () => void }) {
 
 export default function App() {
   const [help, setHelp] = useState(false)
-  const [instance, setInstance] = useState(0)
+  const views = useWorkspaces()
   return <>
     <header className="topbar">
       <div className="wrap flex items-center justify-between">
@@ -126,9 +129,13 @@ export default function App() {
           출처 검수<small>alggtta-ed 플러그인</small>
         </div>
         <nav className="flex items-center gap-2">
-          {sample && <a className="ue-btn ue-btn-sm ue-btn-ghost" aria-label="빈 문서에서 시작" href="./" target="_blank" rel="noreferrer">
-            <PencilSquareIcon /><span>빈 문서에서 시작</span>
-          </a>}
+          {views.draft ?
+            <button className="ue-btn ue-btn-sm mode-link" aria-label="커피머신 예시로 돌아가기" onClick={views.example}>
+              <ArrowLeftIcon />커피머신 예시
+            </button> :
+            <button className="ue-btn ue-btn-sm mode-link" onClick={views.newTopic}>
+              <PlusIcon />주제 새로 만들기
+            </button>}
           <button className="ue-btn ue-btn-ghost ue-btn-sm" aria-label="사용 방법" onClick={() => setHelp(true)}>
             <BookOpenIcon /><span>사용 방법</span>
           </button>
@@ -141,7 +148,15 @@ export default function App() {
         </nav>
       </div>
     </header>
-    <Workspace key={instance} reset={() => setInstance(i => i + 1)} />
+    {views.visited.sample && <Workspace key={'sample' + views.sampleId} sample active={!views.draft} reset={views.resetSample} />}
+    {views.visited.draft && <Workspace key={'draft' + views.draftId} sample={false} active={views.draft} reset={views.resetDraft} />}
+    {views.confirm && <Dialog title="이전에 열어 둔 문서가 있습니다" close={views.cancel}>
+      <p>새 주제로 시작하면 작성 중인 문서와 실행 취소 기록이 사라집니다. 커피머신 예시는 유지됩니다.</p>
+      <div className="ue-modal-action">
+        <button className="ue-btn" onClick={views.resume}>이어서 쓰기</button>
+        <button className="ue-btn ue-btn-primary" onClick={views.replace}>새 주제로 시작</button>
+      </div>
+    </Dialog>}
     {help && <Help close={() => setHelp(false)} />}
   </>
 }

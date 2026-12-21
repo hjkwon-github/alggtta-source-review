@@ -14,9 +14,9 @@ const measurements = [
     terms: ['노트북', '랩탑', '맥북', '갤럭시북', 'LG 그램', 'laptop', 'macbook', '컴퓨터'],
     questions: [
       { id: 'studentLaptop', slug: 'electronics-computers-best-general', label: '대학생용',
-        terms: ['대학생', '대학용', '새내기', '과제용', '강의용', '학생용', '캠퍼스'] },
+        terms: ['대학생', '대학용', '새내기', '과제용', '강의용', '강의실', '학업용', '대학 생활', '리포트 작성', '학생용', '캠퍼스'] },
       { id: 'gamingLaptop', slug: 'electronics-computers-best-general-2', label: '게이밍',
-        terms: ['게이밍', '게임용', '게임 노트북', '고사양 게임', 'gaming'] },
+        terms: ['게이밍', '게임용', '게임 노트북', '고사양 게임', '그래픽 카드', '그래픽 성능', '게임 성능', '게임 프레임', 'gaming'] },
     ],
   },
   {
@@ -84,7 +84,7 @@ const measurements = [
     terms: ['언어 학습 앱', '외국어 앱', '영어 학습 앱', '영어 공부 앱', '영어 앱', '영어 회화 앱', '영어회화', '회화 앱', '토익 앱', '토익 공부', '듀오링고', 'language learning', '외국어 학습', '어학 앱', '영어 공부', '토익', 'toeic'],
     questions: [
       { id: 'speaking', slug: 'language-learning-apps-conversation-practice-ko', label: '회화 연습',
-        terms: ['회화', '말하기', '스피킹', '대화 연습', '회화 연습', 'speaking', 'conversation'] },
+        terms: ['회화', '말하기', '스피킹', '발음 교정', '대화 연습', '회화 연습', 'speaking', 'conversation'] },
       { id: 'toeic', slug: 'education-languages-best-general', label: '토익 공부',
         terms: ['토익', 'TOEIC', '토익 점수', '토익 준비', '토익 시험'] },
     ],

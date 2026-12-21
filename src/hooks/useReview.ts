@@ -56,6 +56,7 @@ export function useReview(sample: boolean) {
         stale: !!target && (!current || !isTargetCurrent(current, target)),
         editable: current?.isEditable,
         cursor: cursor?.pos,
+        analysisPos: cursor?.pos ?? (selection && heading ? selection.$from.before() : undefined),
         paragraph: cursor?.text ?? heading,
         first: selection ? selection.$from.doc.firstChild?.textContent ?? '' : '',
         size: current && !current.isDestroyed ? current.getText().trim().length : 0,
@@ -65,7 +66,7 @@ export function useReview(sample: boolean) {
   const device = useDeviceAI()
   const subject = useSubject(sample, state?.paragraph ?? '', state?.first ?? '')
   const { data, error, retry } = useComparison(open, subject.category)
-  const research = useResearch(editor, data, state?.paragraph ?? '', state?.cursor, subject)
+  const research = useResearch(editor, data, state?.paragraph ?? '', state?.analysisPos, subject)
   const { follow } = research
   const onOpen = useCallback((instance: Editor) => {
     setTarget(target => target ?? getTarget(instance))

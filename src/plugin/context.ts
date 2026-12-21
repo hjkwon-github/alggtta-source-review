@@ -6,13 +6,25 @@ export interface ContextMatch {
   chart: 'links' | 'matrix' | 'mentions' | 'history'
 }
 
-const defaults: Partial<Record<Topic, ContextMatch['chart']>> = { automatic: 'matrix', drip: 'mentions', espresso: 'history' } as const
+// Show a product distribution for general recommendations, a cross-citation
+// table for features to verify, and a trend where the question calls for one.
+const defaults: Record<Topic, ContextMatch['chart']> = {
+  automatic: 'matrix', drip: 'mentions', espresso: 'history',
+  studentLaptop: 'mentions', gamingLaptop: 'matrix',
+  wireless: 'mentions', anc: 'matrix',
+  robot: 'matrix', cordless: 'mentions',
+  budget: 'mentions', camera: 'matrix',
+  running: 'mentions', marathon: 'matrix',
+  lodging: 'mentions', flight: 'links',
+  freeChat: 'history', research: 'matrix',
+  speaking: 'mentions', toeic: 'links',
+}
 
 // Use the last intent as the user adds words. For an equal end position,
 // prefer a phrase such as "교차 인용" to the shorter "인용".
 const intents: [ContextMatch['chart'], RegExp][] = [
-  ['history', /추이|추세|순위|주차별|주간\s*변화|\b(?:trends?|history|over time|rankings?|rank changes?)\b/g],
-  ['matrix', /출처|원문|교차\s*인용|(?:모델|서비스|ai)\s*(?:별|간|비교)|\b(?:sources?|matrix|by model|compare models)\b/g],
+  ['history', /추이|추세|순위|주차별|(?:주간|전주|한\s*달|최근)\s*(?:변화|대비|동향)|증가했|감소했|늘었|줄었|\b(?:trends?|history|over time|rankings?|rank changes?)\b/g],
+  ['matrix', /출처|원문|근거|공통으로|교차\s*인용|(?:모델|서비스|ai)\s*(?:별|간|비교)|\b(?:sources?|matrix|by model|compare models)\b/g],
   ['links', /(?:인용|링크)(?:\s*(?:수|건수|개수))?|\b(?:citations?|links?)(?: counts?)?\b/g],
   ['mentions', /(?:제품|앱)\s*비교|브랜드|언급|\b(?:brands?|mentions?|compare products|product comparison)\b/g],
 ]
@@ -88,7 +100,7 @@ export function resolveContext(input: string, questions: readonly Question[]): R
 
   const intent = chartIntent(text)
   const candidates: (ContextMatch & { priority: number })[] = []
-  function add(topic: Topic, priority: number, terms: string[], chart: ContextMatch['chart'] = defaults[topic] ?? 'links') {
+  function add(topic: Topic, priority: number, terms: string[], chart: ContextMatch['chart'] = defaults[topic]) {
     if (terms.length) candidates.push({ topic, terms, priority, chart: intent ?? chart })
   }
 
@@ -113,7 +125,7 @@ export function resolveContext(input: string, questions: readonly Question[]): R
       const hits = TOPIC_TERMS[topic].filter(term => compact.includes(term.toLowerCase().replace(/\s/g, '')))
       if (!hits.length) continue
       // A specific qualifier like '노이즈 캔슬링' overrides the broad '무선' keyword.
-      add(topic, topic === 'wireless' ? 1 : 6, hits, 'mentions')
+      add(topic, topic === 'wireless' ? 1 : 6, hits)
     }
   }
 
@@ -139,7 +151,8 @@ export function resolveContext(input: string, questions: readonly Question[]): R
   const available = questions.map(q => q.topic)
   const [best] = candidates.sort((a, b) => b.priority - a.priority)
   if (!best) {
-    const broad = !isCoffee || coffee.length || /^(?:가정용\s*)?(?:커피|홈카페|coffee)(?:\s*(?:추천|제품|비교|머|순위|출처|추이|인용|머신))*[.?!]?$/.test(text)
+    if (!isCoffee) return none
+    const broad = coffee.length || /^(?:가정용\s*)?(?:커피|홈카페|coffee)(?:\s*(?:추천|제품|비교|머|순위|출처|추이|인용|머신))*[.?!]?$/.test(text)
     return broad ? { match: null, related: available } : none
   }
   const tied = new Set(candidates.filter(c => c.priority === best.priority).map(c => c.topic))

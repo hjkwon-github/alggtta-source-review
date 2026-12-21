@@ -13,7 +13,7 @@
   display: inline-flex; align-items: center; max-width: 100%; cursor: pointer; color: var(--green); font-weight: 660;
   font-size: 14px; border-radius: 8px; gap: 7px; background: var(--soft); padding: 5px 10px;
 }
-.subject-tag svg, .open-sample svg { width: 16px; height: 16px }
+.subject-tag svg { width: 16px; height: 16px }
 .subject-head, .subject-bar { padding: 0 15px 0 var(--pad); min-height: 58px; border-bottom: 1px solid var(--line) }
 .subject-head b { font-size: 16px; letter-spacing: -.02em; font-weight: 720 }
 .subject-head b svg { color: var(--green); width: 20px; height: 20px; stroke-width: 2 }
@@ -40,14 +40,14 @@
 }
 #root .subject-grid .ue-btn:hover, .subject-tag:hover { background: #eaf7f2; border-color: #86b8a9 }
 .subject-grid svg { width: 25px; height: 25px; color: var(--green); stroke-width: 1.65 }
-.open-sample { border-top: 1px solid var(--line); padding: 16px var(--pad); font-size: 14px; font-weight: 610 }
+.topic-note { border-top: 1px solid var(--line); padding: 16px var(--pad); font-size: 13px; color: var(--muted) }
 .unmeasured .ue-btn, .picker .detect { margin-top: 12px }
 .custom-subject { padding-inline: 26px }
 @media(max-height: 825px) {
   .picker { padding-block: 14px }
   .picker h2 { font-size: 22px }
   .topic-count, .search-subject { margin-top: 14px }
-  .open-sample { padding-block: 11px }
+  .topic-note { padding-block: 11px }
   #root .subject-grid .ue-btn { height: 66px; gap: 5px }
 }
 @media(max-width: 900px) {
@@ -66,3 +66,16 @@
 .draft .editor .ProseMirror p.is-empty[data-placeholder]::before { color: #76837f }
 .custom-subject { position: relative }
 .custom-subject > .ue-btn-square { position: absolute; right: 13px; top: 10px }
+#root .mode-link { color: var(--green); background: var(--soft); border: 1px solid #c6e4da; margin-right: 6px }
+#root .mode-link:hover { background: #d9efe7 }
+#root .mode-link svg { width: 17px; height: 17px; stroke-width: 2 }
+@media(max-width: 700px) {
+  .topbar nav { gap: 0 }
+  .topbar nav .ue-btn-sm { padding-inline: 7px }
+  #root .mode-link { margin-right: 2px; font-size: 13px; padding-inline: 8px; gap: 3px }
+}
+@media(max-width: 375px) {
+  #root .mode-link { font-size: 12px; padding-inline: 6px }
+  #root .mode-link svg { display: none }
+  .topbar nav .ue-btn-sm { padding-inline: 5px }
+}

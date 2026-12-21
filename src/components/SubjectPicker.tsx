@@ -1,4 +1,4 @@
-import { ArrowRightIcon, ArrowTopRightOnSquareIcon, BoltIcon, ChatBubbleLeftRightIcon,
+import { ArrowRightIcon, BoltIcon, ChatBubbleLeftRightIcon,
   ChartBarIcon, ComputerDesktopIcon, DevicePhoneMobileIcon, FireIcon, GlobeAsiaAustraliaIcon,
   HomeModernIcon, LanguageIcon, MagnifyingGlassIcon, MusicalNoteIcon, PencilSquareIcon,
   XMarkIcon } from '@heroicons/react/24/outline'
@@ -56,9 +56,7 @@ export function SubjectPicker({ subject, close, pending }: { subject: Subject, c
       </div>}
       {changing && <button className="ue-btn ue-btn-ghost ue-btn-block detect" onClick={subject.autoDetect}>글에서 주제 자동 찾기</button>}
     </div>
-    {!changing && <a href="?sample=coffee" className="open-sample flex items-center justify-between" target="_blank" rel="noreferrer">
-      커피머신 예시 문서 열기 <ArrowTopRightOnSquareIcon />
-    </a>}
+    {!changing && <p className="topic-note">목록에 없는 주제도 검색창에 입력해 자유롭게 작성할 수 있어요.</p>}
   </>
 }
 

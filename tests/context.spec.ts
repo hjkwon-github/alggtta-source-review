@@ -36,8 +36,8 @@ async function expectContext(page: Page, question: Question, kind: string) {
 }
 
 async function start(page: Page) {
-  await page.goto('./?sample=coffee')
-  await expectContext(page, automatic, 'links')
+  await page.goto('./')
+  await expect(page.locator('.related b')).toHaveText(['전자동', '드립', '에스프레소'])
 }
 
 test('the four sample paragraphs automatically switch both question and chart', async ({ page }) => {
@@ -51,7 +51,33 @@ test('the four sample paragraphs automatically switch both question and chart', 
   await article.nth(3).click()
   await expectContext(page, espresso, 'history')
   await article.first().click()
-  await expectContext(page, automatic, 'links')
+  await expect(page.locator('.related button')).toHaveCount(3)
+  await expect(chart(page)).toHaveCount(0)
+})
+
+test('paragraph shortcuts follow edited text, change chart findings, and never insert links', async ({ page }) => {
+  await start(page)
+  const tabs = page.getByRole('group', { name: '문단 이동' })
+  const before = await page.locator('.ProseMirror').innerText()
+  await tabs.getByRole('button', { name: '2문단 전자동' }).click()
+  await expectContext(page, automatic, 'matrix')
+  await expect(chart(page).getByRole('status')).toContainText('같은 사이트를 인용한 AI')
+  await tabs.getByRole('button', { name: '3문단 드립' }).click()
+  await expectContext(page, drip, 'mentions')
+  await expect(chart(page).getByRole('status')).toContainText('최고 언급 비율')
+  await tabs.getByRole('button', { name: '4문단 반자동' }).click()
+  await expectContext(page, espresso, 'history')
+  await expect(chart(page).getByRole('status')).toContainText('주간 순위 최대 변화')
+  await expect(page.locator('.review-target')).toContainText('분쇄도')
+  expect(await page.locator('.ProseMirror').innerText()).toEqual(before)
+  await page.getByRole('button', { name: '주간 출처 변화', exact: true }).click()
+  await paragraphs(page).nth(1).click()
+  await expectContext(page, automatic, 'matrix')
+  await paragraphs(page).last().click()
+  await page.keyboard.insertText('드립 커피머신 추세')
+  await expect(tabs.getByRole('button', { name: '5문단 드립' })).toHaveAttribute('aria-pressed', 'true')
+  await expectContext(page, drip, 'history')
+  await expect(page.locator('.ProseMirror a')).toHaveCount(0)
 })
 
 test('same-length edits refresh the chart without sending the text or fetching new data', async ({ page }) => {
@@ -189,6 +215,8 @@ test('closed panel keeps its live summary until explicitly reopened', async ({ p
 
 test('manual chart selection, service filters and week controls reflect their measurements', async ({ page }) => {
   await start(page)
+  await page.locator('.related button').first().click()
+  await expectContext(page, automatic, 'links')
   const chatGPT = chart(page).getByRole('button', { name: /ChatGPT/ })
   await chatGPT.click()
   await expect(chatGPT).toHaveAttribute('aria-pressed', 'true')
@@ -229,6 +257,8 @@ async function visit(page: Page, source: Reference) {
 
 test('a different URL on the same domain requires its own visit before approval', async ({ page }) => {
   await start(page)
+  await page.locator('.related button').first().click()
+  await expectContext(page, automatic, 'links')
   const domain = 'philips.co.kr'
   const first = automatic.sources.find(s => s.domain === domain)!
   const second = drip.sources.find(s => s.domain === domain)!
@@ -255,6 +285,8 @@ test('a different URL on the same domain requires its own visit before approval'
 test('all chart modes and their controls fit a 390px viewport', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 })
   await start(page)
+  await page.locator('.related button').first().click()
+  await expectContext(page, automatic, 'links')
   const controls = choices(page).getByRole('button')
   await expect(controls).toHaveCount(4)
   for (const button of await controls.all()) {

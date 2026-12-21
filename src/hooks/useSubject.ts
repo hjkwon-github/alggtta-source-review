@@ -15,7 +15,7 @@ export function useSubject(sample: boolean, paragraph: string, firstParagraph: s
   const [query, setQuery] = useState('')
   const results = searchCategories(query)
   const category = sample ? COFFEE : choice ? choice.category
-    : detectCategory(title) ?? detectCategory(paragraph) ?? detectCategory(firstParagraph)
+    : detectCategory(paragraph) ?? detectCategory(title) ?? detectCategory(firstParagraph)
   const label = choice?.label ?? category?.title
   const picking = changing || !label
 
