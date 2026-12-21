@@ -21,7 +21,7 @@
   <nav><a href="./">데모 열기</a><a href="https://github.com/hjkwon-github/alggtta-source-review">GitHub</a></nav>
   <main>
     <h1>출처 검수 플러그인 시연</h1>
-    <p>alggtta-ed 8.1.0에서 작성하는 문단에 따라 오른쪽 차트가 바뀝니다. 원문을 직접 확인하고 승인한 링크만 문단에 추가합니다.</p>
+    <p>alggtta-ed 8.1.0에 입력한 문단에 따라 오른쪽 GenRank API 차트가 바뀝니다. 원문을 직접 확인하고 승인한 링크만 문단에 추가합니다.</p>
     <video controls playsinline preload="metadata" poster="cover.png" aria-label="한국어 자막이 포함된 무음 시연 영상" src="./demo.mp4">
       <a href="./demo.mp4">시연 영상 파일</a>
     </video>
@@ -30,15 +30,15 @@
       <ol>
         <li>AI 답변별 인용 링크 수를 막대그래프로 보고, 구글 AI 개요가 인용한 사이트를 골라 봅니다.</li>
         <li>전자동 머신의 세척 문단을 누르면 사이트별 인용 서비스가 표로 나타납니다.</li>
-        <li>드립 머신 문단에는 4주간 제품별 언급 비율이 표시됩니다. ‘제품 순위 추이’를 입력한 뒤 주간 그래프에서 측정 날짜를 바꿔 봅니다.</li>
+        <li>드립 머신 문단에는 4주간 제품별 언급 비율이 표시됩니다. ‘제품 언급 추이’를 입력하고 날짜를 고르면 그 주에 제품을 언급한 AI 서비스 수를 볼 수 있습니다.</li>
         <li>커피머신 구매 가이드에서 전자동 머신 문단 아래에 /출처검수를 입력합니다.</li>
-        <li>두 측정 주 사이에 순위가 하락했거나 새로 상위 10곳에 진입한 도메인을 구분합니다.</li>
-        <li>알라카르테의 전자동 커피머신 세척 관련 원문을 열고 내용을 확인합니다.</li>
+        <li>12월 13일과 20일의 상위 50개 도메인을 비교해 인용한 답변 수가 줄어든 10곳과 새로 진입한 25곳을 확인합니다.</li>
+        <li>교차표에서 GPT-6을 선택한 뒤 필립스 전자동 커피머신의 제품 페이지를 엽니다.</li>
         <li>한 곳만 선택해 미리보기에서 링크와 2026년 12월 20일 측정 주를 확인합니다.</li>
         <li>승인 후 문단에 링크가 추가됩니다. 실행 취소로 지우고 다시 실행으로 복원합니다.</li>
       </ol>
     </details>
-    <p>출처 <a href="https://www.genrank.com/ko-kr/c/products-home-coffee-machines" rel="noreferrer">GenRank.com 커피머신</a> · 2026년 12월 20일 측정 주의 공개 자료로 만든 예시입니다. 제품별 추이는 11월 29일부터 4주간, 출처별 순위 변화는 12월 13일과 20일을 비교합니다. API로 두 주의 인용 답변 수를 비교하는 화면은 이 영상에 포함되지 않습니다.</p>
+    <p>출처 <a href="https://www.genrank.com/ko-kr/c/products-home-coffee-machines" rel="noreferrer">GenRank.com 커피머신</a> · 2026년 12월 21일에 GenRank API로 받은 자료를 사용했습니다. 제품별 언급 추이는 서비스 구성이 같은 12월 6일, 13일, 20일 세 주를 비교합니다. 시연은 로컬 alggtta-ed에서 녹화했으며 공개 체험판의 데이터는 주기적으로 갱신됩니다.</p>
   </main>
 </body>
 </html>

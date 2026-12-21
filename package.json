@@ -8,6 +8,7 @@
   },
   "scripts": {
     "dev": "vite",
+    "dev:live": "vite --mode published",
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
     "test": "node --import tsx --test server/*.test.ts src/plugin/*.test.ts",

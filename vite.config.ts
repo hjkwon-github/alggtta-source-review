@@ -3,6 +3,19 @@ import tailwindcss from '@tailwindcss/vite'
 import { defineConfig, loadEnv } from 'vite'
 import { GenRankError, getComparison } from "./server/genrank.ts"
 import { sample } from "./src/sample.ts"
+import { validateComparison } from './src/data.ts'
+
+// Local SDK demo reads the same processed snapshot as the public site.
+// No credentials, draft text, or client-supplied query parameters are forwarded.
+async function publishedComparison() {
+  const response = await fetch('https://hjkwon-github.github.io/alggtta-source-review/comparison.json', {
+    redirect: 'error', signal: AbortSignal.timeout(10_000),
+  })
+  if (!response.ok) throw new GenRankError(502, '배포된 측정 자료를 읽을 수 없습니다.')
+  const data = validateComparison(await response.json())
+  if (data.mode !== 'api') throw new GenRankError(503, '공개 데모에 API 측정 자료가 없습니다.')
+  return data
+}
 
 export default defineConfig(({ mode }) => {
   const key = loadEnv(mode, process.cwd(), 'GENRANK_API_KEY').GENRANK_API_KEY
@@ -20,7 +33,8 @@ export default defineConfig(({ mode }) => {
             return res.end()
           }
           try {
-            res.end(JSON.stringify(key ? await getComparison(key) : sample))
+            const data = mode === 'published' ? await publishedComparison() : key ? await getComparison(key) : sample
+            res.end(JSON.stringify(data))
           } catch (error) {
             const known = error instanceof GenRankError
             res.statusCode = known ? error.status : 502

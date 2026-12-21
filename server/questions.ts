@@ -70,7 +70,9 @@ function addCitation(sites: Map<string, Site>, citation: unknown, service: strin
   if (!url) return false
   const site: Site = sites.get(domain) ?? { services: new Set(), pages: new Map() }
   const title = text(citation.title) ? citation.title.replace(/[\p{Cc}\p{Cf}]/gu, ' ').trim() : ''
-  const page = site.pages.get(url) ?? { title: title || domain, models: new Set<string>() }
+  const label = title && title.toLowerCase() !== domain && !/^https?:\/\//i.test(title) ? title : domain
+  const page = site.pages.get(url) ?? { title: label, models: new Set<string>() }
+  if (page.title === domain) page.title = label
   page.models.add(service)
   site.pages.set(url, page)
   site.services.add(service)
@@ -79,12 +81,33 @@ function addCitation(sites: Map<string, Site>, citation: unknown, service: strin
 }
 
 function representatives(sites: Map<string, Site>): Reference[] {
-  return [...sites].sort((a, b) => b[1].services.size - a[1].services.size).slice(0, 8)
-    .map(([domain, site]) => {
-      // The service list describes the domain. Pick its most widely cited safe page.
-      const [url, page] = [...site.pages].sort((a, b) => b[1].models.size - a[1].models.size)[0]
-      return { domain, url, title: page.title, models: [...site.services] }
-    })
+  const ordered = [...sites].map(([domain, site]) => {
+    const [url, page] = [...site.pages].sort(([, a], [, b]) =>
+      b.models.size - a.models.size || Number(a.title === domain) - Number(b.title === domain))[0]
+    return { domain, url, title: page.title, models: [...site.services] }
+  }).sort((a, b) => b.models.length - a.models.length ||
+    Number(a.title === a.domain) - Number(b.title === b.domain))
+
+  // Break ties by the stable display order. Once all services are covered,
+  // fill remaining slots in that same order.
+  const selected = new Set<Reference>()
+  const covered = new Set<string>()
+  while (selected.size < Math.min(8, ordered.length)) {
+    let best: Reference | undefined
+    let gain = -1
+    for (const site of ordered) {
+      if (selected.has(site)) continue
+      const added = site.models.filter(name => !covered.has(name)).length
+      if (added > gain) {
+        best = site
+        gain = added
+      }
+    }
+    if (!best) break
+    selected.add(best)
+    for (const name of best.models) covered.add(name)
+  }
+  return ordered.filter(site => selected.has(site))
 }
 
 /** Project explicit fields only. Raw answers never enter the snapshot or cache. */
@@ -118,13 +141,15 @@ export function readQuestion(data: unknown, topic: Topic, week: string) {
   if (!sites.size) return null
   const services = [...models].map(([id, name]) => ({ name, links: links.get(id) ?? null }))
   const mentions = fourWeekMentions(data, week, models)
+  const sources = representatives(sites)
   const warnings: string[] = []
+  if (sites.size > sources.length) warnings.push(`원문을 열 수 있는 ${sites.size}개 사이트 중 ${sources.length}곳을 표시합니다.`)
   if (services.some(s => s.links === null)) warnings.push('일부 AI의 답변을 확인하지 못했습니다.')
   if (excluded) warnings.push('원문 목록에서 주소나 도메인을 확인할 수 없는 링크를 제외했습니다.')
   if (!mentions.length) warnings.push('4주간 언급 수와 측정 횟수를 확인할 수 없습니다.')
   const question: Question = {
     topic, question: data.question.text.trim(), week, services,
-    sources: representatives(sites), mentions, warnings,
+    sources, mentions, warnings,
   }
   return { question, modelIds: [...models.keys()] }
 }

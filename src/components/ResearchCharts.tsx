@@ -3,8 +3,14 @@ import { chartLabels, type Chart } from '../hooks/useResearch'
 import type { Question } from '../questions'
 
 type Research = Review['research']
-const compact = (name: string) => name.replace('ChatGPT', 'Chat\u200bGPT').replace('네이버 AI 브리핑', 'AI 브리핑')
-  .replace('네이버 AI탭', 'AI탭').replace('구글 AI 개요', 'AI 개요')
+function compact(name: string) {
+  if (/^(Claude|Gemini)\b/.test(name)) return name.split(' ')[0]
+  if (/^GPT-/.test(name)) return name.split(' ')[0]
+  if (name === 'Google AI Overviews' || name === '구글 AI 개요') return 'AI 개요'
+  if (name === 'Naver AI Briefing' || name === '네이버 AI 브리핑') return 'AI 브리핑'
+  if (name === 'Naver AI Tab' || name === '네이버 AI탭') return 'AI탭'
+  return name.replace('ChatGPT', 'Chat\u200bGPT')
+}
 
 function LinkBars({ question, research }: { question: Question, research: Research }) {
   const high = Math.max(1, ...question.services.map(service => service.links ?? 0))
@@ -22,14 +28,17 @@ function LinkBars({ question, research }: { question: Question, research: Resear
 }
 
 function CitationMatrix({ question, research }: { question: Question, research: Research }) {
+  const labels = question.services.map(s => compact(s.name))
   return <figure className="matrix-chart">
     <figcaption>사이트별 인용 서비스 <small>도메인 기준</small></figcaption>
     <div className="matrix-scroll">
       <table aria-label="사이트별 인용 서비스" style={{ minWidth: Math.ceil(question.services.length * 37 / 0.68) }}>
-        <thead><tr><th scope="col">사이트</th>{question.services.map(({ name, links }) =>
+        <thead><tr><th scope="col">사이트</th>{question.services.map(({ name, links }, i) =>
           <th key={name} scope="col">
             <button disabled={links === null} aria-label={name} aria-pressed={research.service === name}
-              title={name} onClick={() => research.focusService(name)}>{compact(name)}</button>
+              title={name} onClick={() => research.focusService(name)}>
+                {labels.indexOf(labels[i]) === labels.lastIndexOf(labels[i]) ? labels[i] : name}
+              </button>
           </th>)}</tr></thead>
         <tbody>{question.sources.map(source =>
           <tr key={source.domain}><th scope="row">{source.domain.replaceAll('.', '.\u200b')}</th>

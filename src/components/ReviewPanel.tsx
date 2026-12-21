@@ -18,6 +18,7 @@ type Article = Source | (Reference & Pick<Candidate, 'week'>)
 
 function SourceRow({ source, review }: { source: Article, review: Review }) {
   const { url, domain, title } = source
+  const pageUrl = title === domain ? new URL(url) : null
   const key = sourceId(source)
   const sample = review.data?.mode === 'sample'
   const visited = review.visited.includes(key)
@@ -34,7 +35,9 @@ function SourceRow({ source, review }: { source: Article, review: Review }) {
           <span className="flex items-center gap-1">{count(source.previous)}<ArrowRightIcon />{count(source.current)}</span>
         </>}
       </div>
-      <div className="row-title" title={title}>{title}</div>
+      <div className="row-title" title={pageUrl ? url : title}>
+        {pageUrl ? pageUrl.hostname.replace(/^www\./, '') + pageUrl.pathname : title}
+      </div>
       <div className="domain">{domain}</div>
     </div>
     <a target="_blank" rel="noopener noreferrer" href={url} aria-label={domain + ' 원문 열기'}

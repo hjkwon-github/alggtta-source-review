@@ -28,7 +28,7 @@
 .research-charts figcaption { font-size: 14px; color: #21382f; font-weight: 690; display: flex; align-items: center; gap: 5px; justify-content: space-between; margin-bottom: 8px }
 .research-charts small, .chart-note { color: var(--muted); font-size: 12px; font-weight: 440 }
 .chart-note { margin-top: 8px }
-.bar-row { display: grid; width: 100%; grid-template-columns: minmax(96px, 29%) 1fr 32px; padding: 4px 6px; text-align: left; gap: 6px; align-items: center; color: #455951; border-radius: 5px; font-weight: 510; line-height: 1.45 }
+.bar-row { display: grid; width: 100%; grid-template-columns: minmax(114px, 37%) 1fr 24px; padding: 4px 6px; text-align: left; gap: 6px; align-items: center; color: #455951; border-radius: 5px; font-weight: 510; line-height: 1.45 }
 .bar-row b, .fraction b { font-size: 13px; color: #155949; font-weight: 680; text-align: right }
 .bar-row:hover:not(:disabled), .matrix-chart button:hover:not(:disabled) { background: #f2f8f5 }
 .bar-row[aria-pressed=true], .matrix-chart button[aria-pressed=true] { background: #e4f5ec; color: var(--green); font-weight: 670 }
@@ -119,7 +119,7 @@
   #root .chart-options .ue-btn { font-size: 12px; padding-inline: 1px; min-height: 35px }
   .matrix-chart thead th { font-size: 10px }
 
-  .bar-row { padding: 6px 3px }
+  .bar-row { padding: 6px 3px; font-size: 12px; grid-template-columns: minmax(108px, 42%) 1fr 20px }
   .context-head h3 { font-size: 17px }
   .context-head .scope, .context-head .origin { font-size: 12px }
 }

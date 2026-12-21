@@ -49,6 +49,31 @@ test('question links preserve answer totals and match a single safe page to a do
   assert.equal(readQuestion(source, 'drip', week), null)
 })
 
+test('eight sites cover late services and break ties by breadth, title and input order', () => {
+  const item = (domain: string, title = '머신 가이드') => ({ domain, title, url: `https://${domain}/article` })
+  const common = item('common.kr')
+  const hiddenTitle = item('shared.kr', '')
+  const singles = Array.from({ length: 8 }, (_, i) => item(`first${i}.kr`))
+  const data = payload()
+  data.models = [...models, { model_id: 'naver', name: '네이버' }]
+  data.responses[0].citations = [
+    item('untitled.kr', ''), hiddenTitle, common, ...singles,
+    { ...item('first0.kr'), url: 'https://first0.kr/another' },
+  ]
+  data.responses[1].citations = [item('shared.kr', '공동 인용'), common]
+  data.responses.push({
+    ...data.responses[0], model_id: 'naver',
+    citations: [item('bare.kr', ''), item('late.kr', '네이버 원문'), item('last.kr')],
+  })
+  const { sources, warnings } = readQuestion(data, 'drip', week)!.question
+  assert.deepEqual(sources.map(row => row.domain), [
+    'shared.kr', 'common.kr', 'first0.kr', 'first1.kr', 'first2.kr', 'first3.kr', 'first4.kr', 'late.kr',
+  ])
+  assert.equal(sources[0].title, '공동 인용')
+  assert.deepEqual(sources.at(-1)?.models, ['네이버'])
+  assert.ok(warnings.includes('원문을 열 수 있는 14개 사이트 중 8곳을 표시합니다.'))
+})
+
 test('partial responses distinguish a failed model from zero citations, invalid cells omit mentions', () => {
   const data = payload()
   data.responses[1].status = 'failed'
